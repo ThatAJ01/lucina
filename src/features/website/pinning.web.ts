@@ -11,6 +11,9 @@ interface InstallPrompt extends Event {
 
 const MAIN_SCREENS = ['/', '/calendar', '/stats', '/more', '/welcome'];
 
+/** Milliseconds after the page has loaded. */
+const COPY_AFTER = 4000;
+
 const useInstall = create<{ prompt: InstallPrompt | null; done: boolean }>(() => ({ prompt: null, done: false }));
 
 /** Runs once, before anything is drawn: the browser offers to install only one time. */
@@ -22,8 +25,15 @@ export function startWebsite() {
   });
   window.addEventListener('appinstalled', () => useInstall.setState({ prompt: null, done: true }));
 
-  // Makes the site work without a connection. The file is made by scripts/build-web.mjs.
   if (__DEV__ || !('serviceWorker' in navigator)) return;
+  // The copy is about 3 MB. On a first visit it must not compete with the page itself.
+  const startLater = () => setTimeout(keepCopy, COPY_AFTER);
+  if (document.readyState === 'complete') startLater();
+  else window.addEventListener('load', startLater, { once: true });
+}
+
+/** Makes the site work without a connection. The file is made by scripts/build-web.mjs. */
+function keepCopy() {
   void navigator.serviceWorker
     .register('/sw.js')
     .then((registration) => {

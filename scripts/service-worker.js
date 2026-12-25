@@ -4,11 +4,14 @@
 const CACHE = 'lucina-__VERSION__';
 const FILES = __FILES__;
 
+// These names change with their content, so what the page has just loaded can be used again.
+const fixed = (url) => url.startsWith('/_expo/static/');
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })))),
+      .then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: fixed(url) ? 'default' : 'reload' })))),
   );
 });
 
