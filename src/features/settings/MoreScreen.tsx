@@ -61,7 +61,7 @@ export function MoreScreen() {
       : sync.lastSyncedAt
         ? t('up to date at {time}', { time: formatTime(sync.lastSyncedAt) })
         : t('not synced yet');
-  const accountText = email ? `${email}, ${syncText}` : supabase ? t('Not signed in') : t('This copy of the app has no server set up');
+  const accountText = email ? `${email}, ${syncText}` : supabase ? t('Not signed in') : t('Sharing is not switched on');
 
   return (
     <Screen withoutHeader page hero={<Band tone="own" glyph="bird" title={wide ? t('Settings') : t("{name}'s nest", { name: child.name })} detail={t('Family, calendar and settings')} />}>

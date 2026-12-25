@@ -38,8 +38,8 @@ export function AccountScreen() {
       <Screen hero={hero()}>
         <Notice
           level="info"
-          title={t('No server set up')}
-          detail={t('Everything stays on this phone. To share with your family, connect a server as described in README.md.')}
+          title={t('Sharing is not switched on')}
+          detail={t('Everything you log is safe on this device. Accounts and sharing with family are not available here yet.')}
         />
       </Screen>
     );

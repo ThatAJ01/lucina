@@ -518,7 +518,6 @@ export const cs = {
   'Add another child': 'Přidat další dítě',
   Account: 'Účet',
   'Not signed in': 'Nepřihlášeno',
-  'This copy of the app has no server set up': 'Tato kopie aplikace nemá nastavený server',
   syncing: 'synchronizuje se',
   'up to date at {time}': 'aktuální v {time}',
   'not synced yet': 'zatím nesynchronizováno',
@@ -629,9 +628,9 @@ export const cs = {
   Join: 'Připojit se',
 
   // Account
-  'No server set up': 'Server není nastavený',
-  'Everything stays on this phone. To share with your family, connect a server as described in README.md.':
-    'Vše zůstává v tomto telefonu. Pro sdílení s rodinou připojte server podle README.md.',
+  'Sharing is not switched on': 'Sdílení není zapnuté',
+  'Everything you log is safe on this device. Accounts and sharing with family are not available here yet.':
+    'Vše, co zapíšete, zůstává v tomto zařízení. Účty a sdílení s rodinou tu zatím nejsou dostupné.',
   'Signed in as {email}': 'Přihlášeno jako {email}',
   'Sign in': 'Přihlásit se',
   'Sign out': 'Odhlásit se',

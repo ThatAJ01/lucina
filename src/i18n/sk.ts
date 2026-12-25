@@ -521,7 +521,6 @@ export const sk: Record<MessageKey, string> = {
   'Add another child': 'Pridať ďalšie dieťa',
   Account: 'Účet',
   'Not signed in': 'Neprihlásené',
-  'This copy of the app has no server set up': 'Táto kópia aplikácie nemá nastavený server',
   syncing: 'synchronizuje sa',
   'up to date at {time}': 'aktuálne o {time}',
   'not synced yet': 'zatiaľ nesynchronizované',
@@ -633,9 +632,9 @@ export const sk: Record<MessageKey, string> = {
   Join: 'Pripojiť sa',
 
   // Account
-  'No server set up': 'Server nie je nastavený',
-  'Everything stays on this phone. To share with your family, connect a server as described in README.md.':
-    'Všetko zostáva v tomto telefóne. Na zdieľanie s rodinou pripojte server podľa README.md.',
+  'Sharing is not switched on': 'Zdieľanie nie je zapnuté',
+  'Everything you log is safe on this device. Accounts and sharing with family are not available here yet.':
+    'Všetko, čo zapíšete, zostáva v tomto zariadení. Účty a zdieľanie s rodinou tu zatiaľ nie sú dostupné.',
   'Signed in as {email}': 'Prihlásené ako {email}',
   'Sign in': 'Prihlásiť sa',
   'Sign out': 'Odhlásiť sa',
