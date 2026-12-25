@@ -664,6 +664,9 @@ export const sk: Record<MessageKey, string> = {
 
   // Messages from the server
   'Invalid login credentials': 'Nesprávny e-mail alebo heslo',
+  'Error sending confirmation email': 'Kód sa nepodarilo odoslať. Skúste to prosím neskôr.',
+  'Error sending recovery email': 'Kód sa nepodarilo odoslať. Skúste to prosím neskôr.',
+  'email rate limit exceeded': 'Príliš veľa pokusov. Skúste to prosím o hodinu.',
   'User already registered': 'Tento e-mail už účet má',
   'Email not confirmed': 'E-mail ešte nie je potvrdený',
   'Token has expired or is invalid': 'Kód neplatí alebo vypršal',

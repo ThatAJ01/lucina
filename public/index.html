@@ -27,6 +27,12 @@
         overscroll-behavior: none;
         -webkit-tap-highlight-color: transparent;
       }
+      /* Browsers paint filled-in fields white or pale blue. This change never arrives, so they keep our colours. */
+      input:-webkit-autofill,
+      input:-webkit-autofill:hover,
+      input:-webkit-autofill:focus {
+        transition: background-color 999999s, color 999999s;
+      }
       #root {
         display: flex;
         height: 100%;

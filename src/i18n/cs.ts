@@ -659,6 +659,9 @@ export const cs = {
 
   // Messages from the server
   'Invalid login credentials': 'Nesprávný e-mail nebo heslo',
+  'Error sending confirmation email': 'Kód se nepodařilo odeslat. Zkuste to prosím později.',
+  'Error sending recovery email': 'Kód se nepodařilo odeslat. Zkuste to prosím později.',
+  'email rate limit exceeded': 'Příliš mnoho pokusů. Zkuste to prosím za hodinu.',
   'User already registered': 'Tento e-mail už účet má',
   'Email not confirmed': 'E-mail ještě není potvrzený',
   'Token has expired or is invalid': 'Kód neplatí nebo vypršel',
