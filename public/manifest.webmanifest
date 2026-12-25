@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Lucina",
+  "short_name": "Lucina",
+  "description": "Feeds, sleep, diapers, growth and doctor's visits of your newborn, in one calm place.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#2F3970",
+  "theme_color": "#2F3970",
+  "categories": ["health", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "112 / 155", "url": "/emergency" },
+    { "name": "Lucina: +", "url": "/log/feeding" }
+  ]
+}

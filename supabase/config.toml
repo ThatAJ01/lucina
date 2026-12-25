@@ -1,0 +1,23 @@
+# Used by the Supabase CLI for local development and `supabase config push`.
+project_id = "lucina"
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+otp_length = 6
+
+# The app asks for a code instead of opening a link, so the emails must contain one.
+[auth.email.template.confirmation]
+subject = "Your Lucina code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Your Lucina password reset code"
+content_path = "./supabase/templates/recovery.html"

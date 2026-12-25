@@ -1,0 +1,11 @@
+{
+  // Hosting on Cloudflare. Only files are served; no code of ours runs there.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lucina",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Every address inside the app is the same page.
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "Lucina",
+    "slug": "lucina",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "lucina",
+    "userInterfaceStyle": "automatic",
+    "locales": {
+      "cs": "./assets/locales/cs.json",
+      "sk": "./assets/locales/sk.json"
+    },
+    "ios": {
+      "bundleIdentifier": "app.lucina.baby",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.lucina.baby",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#2F3970",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-sharing",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Lucina adds your baby's appointments and routine to the calendar you choose.",
+          "remindersPermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#2F3970",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 140
+        }
+      ],
+      "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lucina uses the photos you choose for your baby's profile and documents.",
+          "cameraPermission": "Lucina uses the camera to photograph documents.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

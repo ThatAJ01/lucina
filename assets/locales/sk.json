@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "NSCalendarsFullAccessUsageDescription": "Lucina pridáva návštevy lekára a režim bábätka do kalendára, ktorý vyberiete.",
+    "NSCalendarsUsageDescription": "Lucina pridáva návštevy lekára a režim bábätka do kalendára, ktorý vyberiete.",
+    "NSPhotoLibraryUsageDescription": "Lucina použije fotky, ktoré vyberiete, pre profil bábätka a dokumenty.",
+    "NSCameraUsageDescription": "Lucina používa fotoaparát na fotenie dokumentov."
+  }
+}
