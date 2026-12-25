@@ -38,6 +38,8 @@ export function dailyStats(entries: readonly Entry[], days: readonly string[], n
   const first = fromDateKey(days[0]).getTime();
   const last = fromDateKey(addDays(days[days.length - 1], 1)).getTime();
   for (const entry of entries) {
+    // Belongs to the birth, not to what was tracked that day.
+    if (entry.type === 'apgar') continue;
     const start = Date.parse(entry.startAt);
     if (start < first || start >= last) continue;
     const day = byDay.get(toDateKey(new Date(start)));

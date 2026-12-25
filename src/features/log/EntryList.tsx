@@ -7,6 +7,7 @@ import { useStore } from '@/data/store';
 import { formatTime } from '@/domain/dates';
 import type { Entry, Metric } from '@/domain/types';
 import type { UnitSystem } from '@/domain/units';
+import { personText } from '@/features/sharing/labels';
 import { t } from '@/i18n';
 import { GlyphBadge } from '@/ui/Glyph';
 import { Text } from '@/ui/Text';
@@ -52,7 +53,8 @@ function EntryRow({ entry, units, metrics, isFirst, isLast }: RowProps) {
   const myId = useAuth((s) => s.userId);
   const author = useStore((s) => {
     if (!entry.createdBy || entry.createdBy === myId) return undefined;
-    return s.meta.members.find((m) => m.childId === entry.childId && m.userId === entry.createdBy)?.displayName;
+    const member = s.meta.members.find((m) => m.childId === entry.childId && m.userId === entry.createdBy);
+    return member && personText(member);
   });
   const { title, detail } = describeEntry(entry, units, metrics);
   const { glyph, tone } = CATALOG[entry.type];

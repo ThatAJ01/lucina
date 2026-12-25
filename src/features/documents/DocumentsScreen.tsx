@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { useActiveChild, useCanEdit, useRecords } from '@/data/hooks';
+import { useActiveChild, useCanEdit, useRecords, useSees } from '@/data/hooks';
 import { formatDate } from '@/domain/dates';
 import { known } from '@/domain/entry-check';
 import type { DocumentKind } from '@/domain/types';
@@ -33,9 +33,11 @@ export const DOCUMENT_KINDS: Record<DocumentKind, MessageKey> = {
 export function DocumentsScreen() {
   const child = useActiveChild();
   const canEdit = useCanEdit(child?.id);
+  const sees = useSees(child?.id);
   const documents = useRecords('documents', child?.id);
   const { busy, error, run } = useAction();
   if (!child) return <Gone />;
+  if (!sees('documents')) return <Gone message={t('This part is not shared with you.')} />;
 
   const pick = (choose: () => Promise<PickedFile | null>) =>
     run(async () => {

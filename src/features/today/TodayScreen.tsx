@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 
-import { useActiveChild, useCanEdit, useRecords } from '@/data/hooks';
+import { useActiveChild, useCanEdit, useRecords, useSees } from '@/data/hooks';
 import { useStore } from '@/data/store';
 import { fromDateKey, toDateKey } from '@/domain/dates';
 import { insights } from '@/domain/insights';
 import { occurrencesOn } from '@/domain/routines';
+import { ApgarCard } from '@/features/apgar/ApgarCard';
 import { AppointmentCard } from '@/features/appointments/AppointmentCard';
 import { ChildHeader } from '@/features/child/ChildHeader';
 import { EntryList } from '@/features/log/EntryList';
@@ -31,6 +32,7 @@ export function TodayScreen() {
   const routines = useRecords('routines', child?.id);
   const appointments = useRecords('appointments', child?.id);
   const canEdit = useCanEdit(child?.id);
+  const sees = useSees(child?.id);
   const wide = useWide();
   const storageError = useStore((s) => s.storageError);
   const hasDamage = useStore((s) => s.hasDamage);
@@ -45,9 +47,12 @@ export function TodayScreen() {
 
   const planAndNext = (
     <>
-      <Panel>
-        <TodayPlan plan={plan} now={now} canEdit={canEdit} />
-      </Panel>
+      {sees('health') && <ApgarCard childId={child.id} canEdit={canEdit} />}
+      {sees('plan') && (canEdit || plan.length > 0) && (
+        <Panel>
+          <TodayPlan plan={plan} now={now} canEdit={canEdit} />
+        </Panel>
+      )}
       {next && (
         <Section title={t('Next appointment')}>
           <AppointmentCard appointment={next} today={today} />
@@ -63,8 +68,8 @@ export function TodayScreen() {
       overlay={<Toast />}
       hero={
         <>
-          <DaySky avatar={child.avatar} entries={entries} now={now}>
-            {wide ? <TodaySummary child={child} entries={entries} now={now} /> : <ChildHeader child={child} today={today} />}
+          <DaySky avatar={child.avatar} entries={entries} now={now} showSleep={sees('sleep')}>
+            {wide ? <TodaySummary child={child} entries={entries} now={now} sees={sees} /> : <ChildHeader child={child} today={today} />}
             {storageError && (
               <Notice level="urgent" title={t('Changes could not be saved on this phone')} detail={storageError} />
             )}
@@ -75,7 +80,7 @@ export function TodayScreen() {
               </Notice>
             ))}
           </DaySky>
-          <LogHills childId={child.id} entries={entries} canEdit={canEdit} />
+          <LogHills childId={child.id} entries={entries} canEdit={canEdit} sees={sees} />
         </>
       }>
       <Columns

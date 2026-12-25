@@ -1,8 +1,9 @@
 import { Link, router, usePathname, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { useActiveChild, useChildren } from '@/data/hooks';
+import { useActiveChild, useChildren, useSees } from '@/data/hooks';
 import { chooseLanguage, setMeta } from '@/data/store';
+import type { Part } from '@/domain/access';
 import { currentLanguage, LANGUAGES, t, type MessageKey } from '@/i18n';
 import { Avatar } from '@/ui/Avatar';
 import { Glyph } from '@/ui/Glyph';
@@ -10,12 +11,12 @@ import { Text } from '@/ui/Text';
 import { radius, space, useTheme } from '@/ui/theme';
 import { isHovered, PAGE_WIDTH } from '@/ui/wide';
 
-const LINKS: { href: Href; title: MessageKey }[] = [
+const LINKS: { href: Href; title: MessageKey; part?: Part }[] = [
   { href: '/', title: 'Today' },
   { href: '/calendar', title: 'Calendar' },
   { href: '/stats', title: 'Growth' },
-  { href: '/routines', title: 'Care plan' },
-  { href: '/documents', title: 'Documents' },
+  { href: '/routines', title: 'Care plan', part: 'plan' },
+  { href: '/documents', title: 'Documents', part: 'documents' },
   { href: '/more', title: 'Settings' },
 ];
 
@@ -24,6 +25,7 @@ export function SiteHeader() {
   const theme = useTheme();
   const path = usePathname();
   const child = useActiveChild();
+  const sees = useSees(child?.id);
   return (
     <View role="banner" style={[styles.bar, { backgroundColor: theme.background, borderBottomColor: theme.line }]}>
       <View style={styles.inner}>
@@ -37,7 +39,7 @@ export function SiteHeader() {
         </Link>
         <View role="navigation" style={styles.links}>
           {child &&
-            LINKS.map(({ href, title }) => {
+            LINKS.filter(({ part }) => !part || sees(part)).map(({ href, title }) => {
               const active = path === href;
               return (
                 <Link key={title} href={href} asChild>

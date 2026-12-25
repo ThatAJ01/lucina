@@ -202,18 +202,21 @@ export function markPushed<C extends CollectionName>(collection: C, pushed: read
   );
 }
 
-/** Forgets a child on this phone only. */
-export function forgetChild(childId: string) {
-  const removed: Pick<StoredRow, 'collection' | 'id'>[] = [{ collection: 'children', id: childId }];
+/** Takes records of a child off this phone, without telling the server. */
+function takeOut(childId: string, isGone: (collection: CollectionName, id: string) => boolean) {
+  const removed: Pick<StoredRow, 'collection' | 'id'>[] = [];
   const { tables: before, dirty: dirtyBefore } = getState();
   const tables = { ...before, children: { ...before.children } };
   const dirty = { ...dirtyBefore };
-  delete tables.children[childId];
-  delete dirty[dirtyKey('children', childId)];
+  if (isGone('children', childId)) {
+    removed.push({ collection: 'children', id: childId });
+    delete tables.children[childId];
+    delete dirty[dirtyKey('children', childId)];
+  }
   for (const collection of CHILD_COLLECTIONS) {
     const kept: Record<string, unknown> = {};
     for (const [id, record] of Object.entries(before[collection])) {
-      if (record.childId === childId) {
+      if (record.childId === childId && isGone(collection, id)) {
         removed.push({ collection, id });
         delete dirty[dirtyKey(collection, id)];
       } else {
@@ -227,12 +230,29 @@ export function forgetChild(childId: string) {
     await database.remove(removed);
     for (const { collection, id } of removed) if (collection === 'documents') await fileStore.remove(id);
   });
+  const { cursors } = getState().meta;
+  setMeta('cursors', Object.fromEntries(Object.entries(cursors).filter(([key]) => !key.startsWith(childId))));
+}
 
-  const { meta } = getState();
+/** Forgets a child on this phone only. */
+export function forgetChild(childId: string) {
+  takeOut(childId, () => true);
+  const { meta, tables } = getState();
   setMeta('sharedChildIds', meta.sharedChildIds.filter((id) => id !== childId));
-  setMeta('cursors', Object.fromEntries(Object.entries(meta.cursors).filter(([key]) => !key.startsWith(childId))));
   setMeta('members', meta.members.filter((m) => m.childId !== childId));
   if (meta.activeChildId === childId) setMeta('activeChildId', Object.keys(tables.children)[0] ?? null);
+}
+
+/** After a change of access. What was written here and not sent yet stays. */
+export function startOver(
+  childId: string,
+  isKept: <C extends ChildCollection>(collection: C, record: Collections[C]) => boolean,
+) {
+  const { tables, dirty } = getState();
+  takeOut(childId, (collection, id) => {
+    if (collection === 'children' || dirty[dirtyKey(collection, id)]) return false;
+    return !isKept(collection, tables[collection][id]);
+  });
 }
 
 /**

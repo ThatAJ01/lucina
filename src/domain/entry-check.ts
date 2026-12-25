@@ -1,3 +1,4 @@
+import { isApgarScore } from './apgar';
 import type { Entry, EntryType } from './types';
 
 type Data = Record<string, unknown>;
@@ -19,6 +20,7 @@ const CHECKS: Record<EntryType, (data: Data) => boolean> = {
   milestone: (d) => isText(d.name),
   care: (d) => isText(d.name),
   custom: (d) => isText(d.metricId) && ['number', 'boolean', 'string'].includes(typeof d.value),
+  apgar: (d) => Array.isArray(d.scores) && d.scores.every(isApgarScore),
 };
 
 /** Looks up a kind that may come from a newer version of the app, which has more of them. */

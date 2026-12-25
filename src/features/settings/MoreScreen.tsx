@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router';
 
 import { useAuth } from '@/data/auth';
-import { useActiveChild, useMetrics, useRecords, useUnits } from '@/data/hooks';
+import { useActiveChild, useMetrics, useRecords, useSees, useUnits } from '@/data/hooks';
 import { chooseLanguage, setMeta, useStore } from '@/data/store';
 import { supabase } from '@/data/supabase';
 import { useSyncStatus } from '@/data/sync/sync-controller';
@@ -42,6 +42,7 @@ function LinkRow({ glyph, tone, title, detail, href }: LinkProps) {
 export function MoreScreen() {
   const child = useActiveChild();
   const wide = useWide();
+  const sees = useSees(child?.id);
   const units = useUnits();
   const metrics = useMetrics(child?.id);
   const email = useAuth((s) => s.email);
@@ -81,11 +82,11 @@ export function MoreScreen() {
       )}
       <Tiles>
         <LinkRow glyph="cross" tone="body" title={t('Emergency')} detail={t('Numbers, doctors and what they will ask')} href="/emergency" />
-        <LinkRow glyph="file" tone="diaper" title={t('Documents')} detail={documents ? count('documents', documents) : t('Import reports and records')} href="/documents" />
+        {sees('documents') && <LinkRow glyph="file" tone="diaper" title={t('Documents')} detail={documents ? count('documents', documents) : t('Import reports and records')} href="/documents" />}
         <LinkRow glyph="people" tone="feed" title={t('Share with family')} detail={memberCount > 1 ? count('people', memberCount) : t('Only you so far')} href="/sharing" />
         <LinkRow glyph="calendar" tone="body" title={t('Google or Apple Calendar')} detail={calendarOn ? t('On') : t('Off')} href="/calendar-settings" />
-        <LinkRow glyph="list" tone="own" title={t('Care plan')} detail={t('Daily instructions from your nurse')} href="/routines" />
-        <LinkRow glyph="bars" tone="own" title={t('Your own stats')} detail={metrics.length ? metrics.map((m) => m.name).join(', ') : t('Track something extra')} href="/metrics" />
+        {sees('plan') && <LinkRow glyph="list" tone="own" title={t('Care plan')} detail={t('Daily instructions from your nurse')} href="/routines" />}
+        {sees('stats') && <LinkRow glyph="bars" tone="own" title={t('Your own stats')} detail={metrics.length ? metrics.map((m) => m.name).join(', ') : t('Track something extra')} href="/metrics" />}
         <LinkRow glyph="moon" tone="sleep" title={t('Backup')} detail={lastBackupAt ? t('Last saved {time}', { time: timeAgo(lastBackupAt, new Date()) }) : t('Never saved yet')} href="/backup" />
         <LinkRow glyph="bird" tone="sleep" title={t('Add another child')} href="/child" />
         <LinkRow glyph="heart" tone="body" title={t('Account')} detail={accountText} href="/account" />
@@ -122,9 +123,6 @@ export function MoreScreen() {
           </Section>
         </Panel>
       </Tiles>
-      <Text variant="small" color="muted">
-        {t('Lucina is open source and keeps notes. It does not give medical advice. If you are worried about your baby, call your doctor.')}
-      </Text>
     </Screen>
   );
 }

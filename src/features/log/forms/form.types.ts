@@ -3,6 +3,12 @@ import type { ComponentType } from 'react';
 import type { BreastSide, Entry, EntryDataMap, EntryType, FeedingMethod, Metric } from '@/domain/types';
 import type { UnitSystem } from '@/domain/units';
 
+/**
+ * How long an entry can take: "moment" has one time, "lasting" an end if you
+ * want to note it, and "timer" a start and an end and can run while you watch.
+ */
+export type Span = 'moment' | 'lasting' | 'timer';
+
 export interface FormContext {
   units: UnitSystem;
   /** Only for the "custom" form: the measurement being logged. */
@@ -26,8 +32,7 @@ export interface FieldsProps<D> {
  * text); `submit` turns that into checked data or an error message.
  */
 export interface EntryForm<T extends EntryType, D> {
-  /** Whether the entry has a start and an end, and may run as a timer. */
-  timed: (draft: D) => boolean;
+  span: (draft: D) => Span;
   init: (data: EntryDataMap[T] | null, context: FormContext) => D;
   Fields: ComponentType<FieldsProps<D>>;
   submit: (draft: D, context: FormContext) => { data: EntryDataMap[T] } | { error: string };

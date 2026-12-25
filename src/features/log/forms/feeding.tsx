@@ -64,7 +64,7 @@ function Fields({ draft, set, context: { units } }: FieldsProps<Draft>) {
 }
 
 export const feedingForm: EntryForm<'feeding', Draft> = {
-  timed: (draft) => draft.method === 'breast',
+  span: (draft) => (draft.method === 'breast' ? 'timer' : 'lasting'),
   init: (data, { units, previous, method, side }) => {
     const last = previous?.type === 'feeding' ? previous.data : undefined;
     return {

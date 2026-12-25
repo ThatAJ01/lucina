@@ -31,6 +31,7 @@ function currentPlan(include: Omit<CalendarSettings, 'calendarId'>): PlannedEven
     include,
     unitSystem: meta.unitSystem,
     now: new Date(),
+    partlySeen: meta.members.filter((m) => m.userId === meta.accountId && m.sees).map((m) => m.childId),
   });
 }
 

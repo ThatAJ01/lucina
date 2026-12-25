@@ -2,13 +2,13 @@ import { type MessageKey, t } from '@/i18n';
 import { MultiChips, SuggestionChips } from '@/ui/Chips';
 import { TextField } from '@/ui/TextField';
 
-import type { EntryForm, FieldsProps } from './form.types';
+import type { EntryForm, FieldsProps, Span } from './form.types';
 
 /** Entries that are little more than a name, with common ones to pick from. */
 function namedForm<T extends 'vaccination' | 'activity' | 'milestone' | 'care'>(
   label: MessageKey,
   suggestions: readonly MessageKey[],
-  timed = false,
+  span: Span = 'moment',
 ): EntryForm<T, { name: string }> {
   function NamedFields({ draft, set }: FieldsProps<{ name: string }>) {
     return (
@@ -19,7 +19,7 @@ function namedForm<T extends 'vaccination' | 'activity' | 'milestone' | 'care'>(
     );
   }
   return {
-    timed: () => timed,
+    span: () => span,
     init: (data) => ({ name: data?.name ?? '' }),
     Fields: NamedFields,
     submit: ({ name }) => (name.trim() ? { data: { name: name.trim() } } : { error: t('Fill in: {field}', { field: t(label) }) }),
@@ -29,11 +29,11 @@ function namedForm<T extends 'vaccination' | 'activity' | 'milestone' | 'care'>(
 export const vaccinationForm = namedForm<'vaccination'>('Vaccine', [
   'Hepatitis B', 'RSV', 'Rotavirus', '6-in-1', 'Pneumococcal', 'Meningococcal', 'MMR',
 ]);
-export const activityForm = namedForm<'activity'>('Activity', ['Tummy time', 'Skin to skin', 'Walk', 'Play'], true);
+export const activityForm = namedForm<'activity'>('Activity', ['Tummy time', 'Skin to skin', 'Walk', 'Play'], 'timer');
 export const milestoneForm = namedForm<'milestone'>('Milestone', [
   'First smile', 'Holds head up', 'Laughs', 'Rolls over', 'Sits', 'First tooth',
 ]);
-export const careForm = namedForm<'care'>('What was done', ['Bath', 'Cord care', 'Nails cut', 'Skin care']);
+export const careForm = namedForm<'care'>('What was done', ['Bath', 'Cord care', 'Nails cut', 'Skin care'], 'lasting');
 
 interface MedicationDraft {
   name: string;
@@ -61,7 +61,7 @@ function MedicationFields({ draft, set }: FieldsProps<MedicationDraft>) {
 }
 
 export const medicationForm: EntryForm<'medication', MedicationDraft> = {
-  timed: () => false,
+  span: () => 'moment',
   init: (data) => ({ name: data?.name ?? '', dose: data?.dose ?? '' }),
   Fields: MedicationFields,
   submit: ({ name, dose }) => {
@@ -91,7 +91,7 @@ function SymptomFields({ draft, set }: FieldsProps<{ symptoms: string[] }>) {
 }
 
 export const symptomForm: EntryForm<'symptom', { symptoms: string[] }> = {
-  timed: () => false,
+  span: () => 'moment',
   init: (data) => ({ symptoms: data?.symptoms ?? [] }),
   Fields: SymptomFields,
   submit: ({ symptoms }) =>
@@ -100,7 +100,7 @@ export const symptomForm: EntryForm<'symptom', { symptoms: string[] }> = {
 
 /** Sleep only has times, and those are part of the screen itself. */
 export const sleepForm: EntryForm<'sleep', object> = {
-  timed: () => true,
+  span: () => 'timer',
   init: () => ({}),
   Fields: () => null,
   submit: () => ({ data: {} }),

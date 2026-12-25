@@ -19,17 +19,20 @@ export const CATALOG: Record<EntryType, { label: MessageKey; glyph: GlyphName; t
   milestone: { label: 'Milestone', glyph: 'star', tone: 'own' },
   care: { label: 'Care', glyph: 'heart', tone: 'diaper' },
   custom: { label: 'My stat', glyph: 'bars', tone: 'own' },
+  apgar: { label: 'Apgar score', glyph: 'heart', tone: 'body' },
 };
 
-type BuiltInType = Exclude<EntryType, 'custom'>;
+/** What the log screen has a form for. The Apgar score has a page of its own. */
+export type LoggedType = Exclude<EntryType, 'apgar'>;
+type BuiltInType = Exclude<LoggedType, 'custom'>;
 
 /** Feeding, sleep and diapers have their own place on the Today screen. These follow in a row. */
 export const OTHER_TYPES: readonly BuiltInType[] = [
   'temperature', 'growth', 'medication', 'pumping', 'activity', 'care', 'symptom', 'milestone', 'vaccination',
 ];
 
-export const isEntryType = (value: unknown): value is EntryType =>
-  typeof value === 'string' && Object.keys(CATALOG).includes(value);
+export const isLoggedType = (value: unknown): value is LoggedType =>
+  typeof value === 'string' && value !== 'apgar' && Object.keys(CATALOG).includes(value);
 
 export const MILK_LABEL: Record<MilkKind, MessageKey> = { breast_milk: 'Breast milk', formula: 'Formula', mixed: 'Mixed' };
 export const STOOL_LABEL: Record<StoolColor, MessageKey> = {
@@ -60,10 +63,10 @@ export function describeEntry(
     case 'feeding': {
       const { method, side, milk, amountMl, food } = entry.data;
       if (method === 'breast') return { title: t('Breastfeeding'), detail: join(side && name(SIDE_LABEL, side), time) };
-      if (method === 'solids') return { title: t('Solid food'), detail: join(food) };
+      if (method === 'solids') return { title: t('Solid food'), detail: join(food, time) };
       return {
         title: t('Bottle'),
-        detail: join(amountMl != null && formatQuantity('volume', amountMl, units), milk && name(MILK_LABEL, milk)),
+        detail: join(amountMl != null && formatQuantity('volume', amountMl, units), milk && name(MILK_LABEL, milk), time),
       };
     }
     case 'diaper': {
@@ -91,7 +94,7 @@ export function describeEntry(
     case 'symptom':
       return { title: label, detail: join(...entry.data.symptoms.map(tKnown)) };
     case 'pumping':
-      return { title: label, detail: formatQuantity('volume', entry.data.amountMl, units) };
+      return { title: label, detail: join(formatQuantity('volume', entry.data.amountMl, units), time) };
     case 'vaccination':
       return { title: entry.data.name, detail: label };
     case 'activity':
@@ -100,6 +103,8 @@ export function describeEntry(
       return { title: entry.data.name, detail: join(time) };
     case 'sleep':
       return { title: label, detail: join(time) };
+    case 'apgar':
+      return { title: label, detail: entry.data.scores.map((score) => score.total).join(', ') };
     case 'custom': {
       const { metricId, value } = entry.data;
       const metric = metrics.find((m) => m.id === metricId);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useActiveChild, useCanEdit, useMetrics } from '@/data/hooks';
+import { useActiveChild, useCanEdit, useMetrics, useSees } from '@/data/hooks';
 import { newEnvelope } from '@/data/new-record';
 import { deleteRecord, saveRecord } from '@/data/store';
 import type { Metric, MetricKind } from '@/domain/types';
@@ -25,11 +25,13 @@ export function MetricsScreen() {
   const child = useActiveChild();
   const metrics = useMetrics(child?.id);
   const canEdit = useCanEdit(child?.id);
+  const sees = useSees(child?.id);
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('');
   const [kind, setKind] = useState<MetricKind>('number');
   const [error, setError] = useState<string | null>(null);
   if (!child) return <Gone />;
+  if (!sees('stats')) return <Gone message={t('This part is not shared with you.')} />;
   const childId = child.id;
 
   function add() {

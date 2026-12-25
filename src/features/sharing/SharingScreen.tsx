@@ -2,16 +2,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { createInvite, removeMember, useAuth } from '@/data/auth';
+import { createInvite, useAuth } from '@/data/auth';
 import { useActiveChild } from '@/data/hooks';
 import { useStore } from '@/data/store';
-import type { Member, MemberRole } from '@/domain/types';
-import { type MessageKey, t } from '@/i18n';
+import { type Access, isKnownRelation, PARTS, toAccess, usualAccess } from '@/domain/access';
+import type { Member } from '@/domain/types';
+import { t } from '@/i18n';
 import { HeaderBand } from '@/ui/Band';
-import { Button, LinkButton } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Section } from '@/ui/Card';
-import { ChoiceChips } from '@/ui/Chips';
-import { confirm } from '@/ui/confirm';
 import { GlyphBadge } from '@/ui/Glyph';
 import { Gone } from '@/ui/Gone';
 import { FormError, Notice } from '@/ui/Notice';
@@ -21,11 +20,9 @@ import { shareText } from '@/ui/share-text';
 import { Text } from '@/ui/Text';
 import { useAction } from '@/ui/use-action';
 
-const ROLE_LABEL: Record<MemberRole, MessageKey> = {
-  owner: 'Owner',
-  editor: 'Can add and change',
-  viewer: 'View only',
-};
+import { AccessPicker } from './AccessPicker';
+import { accessText, relationBadge, relationText, ROLE_LABEL } from './labels';
+import { RelationPicker } from './RelationPicker';
 
 const spaced = (code: string) => `${code.slice(0, 5)}-${code.slice(5)}`;
 
@@ -42,7 +39,7 @@ export function SharingScreen() {
   if (!userId) {
     return (
       <Screen hero={hero}>
-        <Text>{t('Share the profile of {name} with your partner, grandparents or a nanny. Everyone sees the same log on their own phone.', { name: child.name })}</Text>
+        <Text>{t('Share the profile of {name} with your partner, grandparents or a nanny. You choose what each of them sees.', { name: child.name })}</Text>
         <Button title={t('Sign in to share')} onPress={() => router.push('/account')} />
       </Screen>
     );
@@ -68,37 +65,44 @@ export function SharingScreen() {
   );
 }
 
+/** The owner opens anybody, everybody else only themselves. */
 function MemberRow({ member, isMe, iAmOwner }: { member: Member; isMe: boolean; iAmOwner: boolean }) {
-  const { error, run } = useAction();
-  const canRemove = member.role !== 'owner' && (isMe || iAmOwner);
-
-  const remove = () =>
-    run(async () => {
-      const title = isMe ? t('Leave this profile?') : t('Remove {name}?', { name: member.displayName });
-      const message = isMe ? t('It disappears from your phone.') : t('They no longer see this profile.');
-      if (!(await confirm(title, message, isMe ? t('Leave') : t('Remove')))) return;
-      await removeMember(member.childId, member.userId);
-      if (isMe) router.dismissTo('/');
-    });
-
+  const { userId, displayName, relation, role } = member;
+  const canOpen = isMe || iAmOwner;
+  const who = relation ? relationText(relation) : isMe && t('Tap to say who you are');
+  // What somebody else gets to see is between them and the owner.
+  const access = canOpen ? accessText(member) : t(ROLE_LABEL[role]);
   return (
-    <>
-      <Row
-        lead={<GlyphBadge name="bird" tone="own" size={46} />}
-        title={isMe ? t('{name} (you)', { name: member.displayName }) : member.displayName}
-        detail={t(ROLE_LABEL[member.role])}
-        end={canRemove && <LinkButton title={isMe ? t('Leave') : t('Remove')} onPress={remove} />}
-      />
-      <FormError message={error} />
-    </>
+    <Row
+      lead={<GlyphBadge {...relationBadge(relation)} size={46} />}
+      title={isMe ? t('{name} (you)', { name: displayName }) : displayName}
+      detail={[who, access].filter(Boolean).join(', ')}
+      onPress={canOpen ? () => router.push({ pathname: '/member', params: { userId } }) : undefined}
+    />
   );
 }
 
 function Invite({ childId, name }: { childId: string; name: string }) {
-  const [role, setRole] = useState<'editor' | 'viewer'>('editor');
+  const [relation, setRelation] = useState<string | null>(null);
+  const [access, setAccess] = useState<Access>(usualAccess(''));
   const [code, setCode] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const { busy, error, run } = useAction();
+
+  function choose(next: string) {
+    // Typing a name must not undo what was already set below it.
+    const usual = usualAccess(next);
+    if (relation === null || isKnownRelation(next) || isKnownRelation(relation)) setAccess(usual);
+    setRelation(next);
+    setCode(null);
+  }
+
+  const create = () =>
+    run(async () => {
+      const chosen = toAccess(access.role, access.sees ?? PARTS);
+      if (chosen.sees?.length === 0) throw new Error(t('Choose at least one thing they can see'));
+      setCode(await createInvite(childId, (relation ?? '').trim(), chosen));
+    });
 
   const send = (value: string) =>
     run(async () => {
@@ -107,26 +111,24 @@ function Invite({ childId, name }: { childId: string; name: string }) {
 
   return (
     <Section title={t('Invite someone')}>
-      <ChoiceChips
-        value={role}
-        onChange={(next) => {
-          setRole(next);
-          setCode(null);
-        }}
-        choices={[
-          { value: 'editor', label: t(ROLE_LABEL.editor) },
-          { value: 'viewer', label: t(ROLE_LABEL.viewer) },
-        ]}
-      />
-      {code ? (
+      <RelationPicker label={t('Who is it?')} value={relation} onChange={choose} />
+      {relation !== null && (
+        <AccessPicker
+          value={access}
+          onChange={(next) => {
+            setAccess(next);
+            setCode(null);
+          }}
+        />
+      )}
+      {code && (
         <>
           <Text variant="title" selectable>{spaced(code)}</Text>
           <Text variant="small" color="muted">{t('Works once, for 48 hours. Send it only to the person you want to invite.')}</Text>
           <Button title={t('Send code')} icon="share-variant" busy={busy} onPress={() => send(code)} />
         </>
-      ) : (
-        <Button title={t('Create code')} busy={busy} onPress={() => run(async () => setCode(await createInvite(childId, role)))} />
       )}
+      {relation !== null && !code && <Button title={t('Create code')} busy={busy} onPress={create} />}
       {message && <Notice level="info" title={message} />}
       <FormError message={error} />
     </Section>

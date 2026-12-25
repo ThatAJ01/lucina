@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   CHILD_COLLECTIONS,
+  type ChildCollection,
   dirtyKey,
   emptyTables,
   nextUpdatedAt,
@@ -15,7 +16,7 @@ import { makeChild, makeEntry } from './helpers/records';
 import { startServer, type TestServer } from './helpers/server';
 
 /** One person's phone: an in-memory store with the same rules as src/data/store.ts. */
-function makePhone(remote: Remote, clockMs = 0) {
+function makePhone(remote: Remote & { userId: string }, clockMs = 0) {
   const tables = emptyTables();
   const dirty = new Set<string>();
   const cursors = new Map<string, string>();
@@ -47,7 +48,16 @@ function makePhone(remote: Remote, clockMs = 0) {
       }
       shared = shared.filter((id) => id !== childId);
     },
+    members: () => members,
     setMembers: (next) => (members = next),
+    startOver(childId, isKept) {
+      for (const c of CHILD_COLLECTIONS) {
+        for (const r of Object.values(table(c))) {
+          if (r.childId === childId && !dirty.has(dirtyKey(c, r.id)) && !isKept(c, r)) delete table(c)[r.id];
+        }
+        cursors.delete(`${childId}:${c}`);
+      }
+    },
   };
 
   return {
@@ -59,7 +69,7 @@ function makePhone(remote: Remote, clockMs = 0) {
       table(c)[record.id] = { ...record, updatedAt };
       dirty.add(dirtyKey(c, record.id));
     },
-    sync: () => syncOnce(store, remote),
+    sync: () => syncOnce(store, remote, remote.userId),
   };
 }
 
@@ -191,6 +201,62 @@ describe('two phones', () => {
 /** Set SYNC_ROUNDS to try more scenarios than a normal run does. */
 const ROUNDS = Array.from({ length: Number(process.env.SYNC_ROUNDS ?? 4) }, (_, i) => i + 1 + Number(process.env.SYNC_SEED ?? 0));
 
+describe('a change of what somebody sees', () => {
+  const sleep = (childId: string): Entry => makeEntry('sleep', '2026-03-05T09:00', {}, '2026-03-05T10:00', childId);
+  const show = (childId: string, role: string, sees: string[] | null) =>
+    server.as(anna, 'select public.set_access($1, $2, $3, $4)', [childId, ben, role, sees]);
+
+  it('reaches the phone: hidden records go, newly shared old ones arrive', async () => {
+    const mum = makePhone(server.remoteFor(anna));
+    const grandpa = makePhone(server.remoteFor(ben));
+    const child = makeChild();
+    const [meal, nap] = [feed(child.id), sleep(child.id)];
+    mum.save('children', child);
+    mum.save('entries', meal);
+    mum.save('entries', nap);
+    await mum.sync();
+    // Old enough to be behind the point up to which the phone has read.
+    await server.db.exec('alter table public.entries disable trigger entries_stamp');
+    await server.db.query("update public.entries set synced_at = '2026-01-01T00:00:00Z' where child_id = $1", [child.id]);
+    await server.db.exec('alter table public.entries enable trigger entries_stamp');
+    await shareWithBen(child.id, 'viewer');
+    const seen = () => Object.keys(grandpa.tables.entries).sort();
+
+    await grandpa.sync();
+    expect(seen()).toEqual([meal.id, nap.id].sort());
+    await show(child.id, 'viewer', ['sleep']);
+    await grandpa.sync();
+    expect(seen()).toEqual([nap.id]);
+    const later = sleep(child.id);
+    mum.save('entries', later);
+    await mum.sync();
+    await grandpa.sync();
+    expect(seen()).toEqual([nap.id, later.id].sort());
+    await show(child.id, 'viewer', ['feeding']);
+    await grandpa.sync();
+    expect(seen()).toEqual([meal.id]);
+    await show(child.id, 'editor', null);
+    await grandpa.sync();
+    expect(seen()).toEqual([meal.id, nap.id, later.id].sort());
+    expect(grandpa.members().find((m) => m.userId === ben)).toMatchObject({ role: 'editor', sees: null });
+  });
+
+  it('keeps what was written on the phone and not sent yet', async () => {
+    const mum = makePhone(server.remoteFor(anna));
+    const dad = makePhone(server.remoteFor(ben));
+    const child = makeChild();
+    mum.save('children', child);
+    await mum.sync();
+    await shareWithBen(child.id);
+    await dad.sync();
+    const meal = feed(child.id);
+    dad.save('entries', meal);
+    await show(child.id, 'viewer', ['sleep']);
+    expect(await dad.sync()).toEqual({ rejected: 1 });
+    expect(Object.keys(dad.tables.entries)).toEqual([meal.id]);
+  });
+});
+
 describe('three phones, wrong clocks and a bad connection', () => {
   it.each(ROUNDS)('always end up with the same log (round %i)', async (seed) => {
     let state = seed * 7919;
@@ -200,15 +266,15 @@ describe('three phones, wrong clocks and a bad connection', () => {
     };
     let badConnection = true;
     /** Drops every fourth request, before or after the server has seen it. */
-    const shaky = (remote: Remote): Remote => ({
+    const shaky = (remote: ReturnType<TestServer['remoteFor']>) => ({
       ...remote,
-      push: async (c, r) => {
+      push: async (...[c, r]: Parameters<Remote['push']>) => {
         const luck = badConnection ? random(8) : 7;
         if (luck === 0) throw new Error('Network request failed');
         await remote.push(c, r);
         if (luck === 1) throw new Error('Network request failed');
       },
-      pull: async (c, id, since, skip) => {
+      pull: async <C extends ChildCollection>(c: C, id: string, since: string | null, skip: number) => {
         if (badConnection && random(8) === 0) throw new Error('Network request failed');
         return remote.pull(c, id, since, skip);
       },

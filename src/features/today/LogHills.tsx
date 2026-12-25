@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useUnits } from '@/data/hooks';
+import type { Sees } from '@/domain/access';
 import { formatDuration, formatTime, MINUTE, timeAgo } from '@/domain/dates';
 import { latestOf, nextBreastSide } from '@/domain/day-view';
 import type { Entry, EntryType } from '@/domain/types';
@@ -21,10 +22,11 @@ interface Props {
   childId: string;
   entries: readonly Entry[];
   canEdit: boolean;
+  sees: Sees;
 }
 
 /** The three things logged many times a day, each on its own hill: when it last happened, and one tap to log it. */
-export function LogHills({ childId, entries, canEdit }: Props) {
+export function LogHills({ childId, entries, canEdit, sees }: Props) {
   const theme = useTheme();
   const running = (type: EntryType) => entries.find((e) => e.type === type && e.data.running);
   const others = entries.filter((e) => e.data.running && !['feeding', 'sleep'].includes(e.type));
@@ -33,33 +35,41 @@ export function LogHills({ childId, entries, canEdit }: Props) {
 
   const hills = (
     <>
-      <LogHill type="feeding" crest={0} entries={entries} running={running('feeding')} canEdit={canEdit}>
-        <HillButton
-          type="feeding" text={t('L##left')} label={t('Start feeding, left side')} strong={side === 'left'}
-          onPress={() => startBreastfeeding(childId, 'left')}
-        />
-        <HillButton
-          type="feeding" text={t('R##right')} label={t('Start feeding, right side')} strong={side === 'right'}
-          onPress={() => startBreastfeeding(childId, 'right')}
-        />
-        <HillButton
-          type="feeding" glyph="bottle" label={t('Log a bottle')}
-          onPress={() => router.push({ pathname: '/log/[type]', params: { type: 'feeding', method: 'bottle' } })}
-        />
-      </LogHill>
-      <LogHill type="sleep" crest={1} entries={entries} running={running('sleep')} canEdit={canEdit}>
-        <HillButton type="sleep" text={t('Start')} label={t('Start sleep')} strong onPress={() => startSleep(childId)} />
-      </LogHill>
-      <LogHill type="diaper" crest={2} entries={entries} running={undefined} canEdit={canEdit}>
-        <HillButton type="diaper" text={t('Wet')} label={t('Log wet diaper')} onPress={() => logDiaper(childId, true, false)} />
-        <HillButton type="diaper" text={t('Dirty')} label={t('Log dirty diaper')} onPress={() => logDiaper(childId, false, true)} />
-        <HillButton type="diaper" text={t('Both')} label={t('Log wet and dirty diaper')} onPress={() => logDiaper(childId, true, true)} />
-      </LogHill>
+      {sees('feeding') && (
+        <LogHill type="feeding" crest={0} entries={entries} running={running('feeding')} canEdit={canEdit}>
+          <HillButton
+            type="feeding" text={t('L##left')} label={t('Start feeding, left side')} strong={side === 'left'}
+            onPress={() => startBreastfeeding(childId, 'left')}
+          />
+          <HillButton
+            type="feeding" text={t('R##right')} label={t('Start feeding, right side')} strong={side === 'right'}
+            onPress={() => startBreastfeeding(childId, 'right')}
+          />
+          <HillButton
+            type="feeding" glyph="bottle" label={t('Log a bottle')}
+            onPress={() => router.push({ pathname: '/log/[type]', params: { type: 'feeding', method: 'bottle' } })}
+          />
+        </LogHill>
+      )}
+      {sees('sleep') && (
+        <LogHill type="sleep" crest={1} entries={entries} running={running('sleep')} canEdit={canEdit}>
+          <HillButton type="sleep" text={t('Start')} label={t('Start sleep')} strong onPress={() => startSleep(childId)} />
+        </LogHill>
+      )}
+      {sees('diaper') && (
+        <LogHill type="diaper" crest={2} entries={entries} running={undefined} canEdit={canEdit}>
+          <HillButton type="diaper" text={t('Wet')} label={t('Log wet diaper')} onPress={() => logDiaper(childId, true, false)} />
+          <HillButton type="diaper" text={t('Dirty')} label={t('Log dirty diaper')} onPress={() => logDiaper(childId, false, true)} />
+          <HillButton type="diaper" text={t('Both')} label={t('Log wet and dirty diaper')} onPress={() => logDiaper(childId, true, true)} />
+        </LogHill>
+      )}
       {others.map((entry, i) => (
         <LogHill key={entry.id} type={entry.type} crest={3 + i} entries={entries} running={entry} canEdit={canEdit} />
       ))}
     </>
   );
+  const isEmpty = !sees('feeding') && !sees('sleep') && !sees('diaper') && others.length === 0;
+  if (wide && isEmpty) return null;
   if (wide) {
     // On a wide page they are three boxes next to each other, half in the sky.
     return (
@@ -131,7 +141,13 @@ function LogHill({ type, crest, entries, running, canEdit, children }: HillProps
               onPress={() => stopTimer(running)}
             />
           ) : (
-            children
+            <>
+              {children}
+              <HillButton
+                type={type} glyph="clock" text={t('Enter time')} label={t('Enter the time by hand: {name}', { name: label })}
+                onPress={() => router.push({ pathname: '/log/[type]', params: { type, manual: '1' } })}
+              />
+            </>
           )}
         </View>
       )}
@@ -182,11 +198,11 @@ const styles = StyleSheet.create({
     width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: space.l,
   },
   main: { flexGrow: 1, flexShrink: 1, flexBasis: 138, flexDirection: 'row', alignItems: 'center', gap: space.s },
-  buttons: { flexDirection: 'row', gap: 6, marginLeft: 'auto' },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6, marginLeft: 'auto', flexShrink: 1 },
   text: { flex: 1, minWidth: 0 },
   button: {
-    minWidth: 52, height: 52, paddingHorizontal: 8, borderRadius: radius.full,
-    alignItems: 'center', justifyContent: 'center',
+    minWidth: 52, height: 52, paddingHorizontal: 10, borderRadius: radius.full,
+    flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
   wide: { marginTop: -88 },

@@ -169,6 +169,12 @@ const GLYPHS = {
       <Path d="M4 23 L12 16.500 L17 20.500 L22 14.500 L28.500 21.500 V22 A4 4 0 0 1 24.500 26 H7 A4 4 0 0 1 4 23 Z" fill={c} />
     </>
   ),
+  clock: (c: string) => (
+    <>
+      <Circle cx={16} cy={16} r={13} fill={c} opacity={0.4} />
+      <Path d="M16 8.5 V16 L21 20" stroke={c} strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  ),
   plus: (c: string) => <Path d="M16 7 V25 M7 16 H25" stroke={c} strokeWidth={3.6} strokeLinecap="round" />,
   check: (c: string) => (
     <Path

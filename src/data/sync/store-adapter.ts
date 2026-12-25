@@ -1,7 +1,7 @@
 import type { CollectionName, Collections } from '@/domain/types';
 
 import { dirtyKey } from '../records';
-import { applyRemote, forgetChild, markPushed, setMeta, useStore } from '../store';
+import { applyRemote, forgetChild, markPushed, setMeta, startOver, useStore } from '../store';
 import type { SyncStore } from './engine';
 
 /** Connects the sync engine to the app's store. */
@@ -18,5 +18,7 @@ export const syncStore: SyncStore = {
   applyRemote,
   markPushed,
   forgetChild,
+  startOver,
+  members: () => useStore.getState().meta.members,
   setMembers: (members) => setMeta('members', members),
 };

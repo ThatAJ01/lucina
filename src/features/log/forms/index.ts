@@ -1,4 +1,4 @@
-import type { EntryType } from '@/domain/types';
+import type { LoggedType } from '../catalog';
 
 import { customForm } from './custom';
 import { diaperForm } from './diaper';
@@ -29,9 +29,9 @@ const FORMS = {
   milestone: milestoneForm,
   care: careForm,
   custom: customForm,
-} satisfies Record<EntryType, unknown>;
+} satisfies Record<LoggedType, unknown>;
 
 /** The log screen treats every form alike, so the draft type is hidden from it. */
-export function formFor(type: EntryType): EntryForm<EntryType, object> {
-  return FORMS[type] as unknown as EntryForm<EntryType, object>;
+export function formFor(type: LoggedType): EntryForm<LoggedType, object> {
+  return FORMS[type] as unknown as EntryForm<LoggedType, object>;
 }

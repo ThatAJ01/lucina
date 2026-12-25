@@ -37,7 +37,7 @@ function GrowthFields({ draft, set, context: { units } }: FieldsProps<GrowthDraf
 }
 
 export const growthForm: EntryForm<'growth', GrowthDraft> = {
-  timed: () => false,
+  span: () => 'moment',
   init: (data, { units }) => ({
     weight: toInput('weight', data?.weightG, units),
     length: toInput('length', data?.lengthMm, units),
@@ -77,7 +77,7 @@ function TemperatureFields({ draft, set, context: { units } }: FieldsProps<{ val
 }
 
 export const temperatureForm: EntryForm<'temperature', { value: string }> = {
-  timed: () => false,
+  span: () => 'moment',
   init: (data, { units }) => ({ value: toInput('temperature', data?.celsius, units) }),
   Fields: TemperatureFields,
   submit: (draft, { units }) => {
@@ -99,7 +99,7 @@ function PumpingFields({ draft, set, context: { units } }: FieldsProps<{ amount:
 }
 
 export const pumpingForm: EntryForm<'pumping', { amount: string }> = {
-  timed: () => false,
+  span: () => 'lasting',
   init: (data, { units }) => ({ amount: toInput('volume', data?.amountMl, units) }),
   Fields: PumpingFields,
   submit: (draft, { units }) => {

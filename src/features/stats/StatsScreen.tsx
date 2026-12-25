@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useActiveChild, useMetrics, useRecords, useUnits } from '@/data/hooks';
+import { useActiveChild, useApgar, useMetrics, useRecords, useSees, useUnits } from '@/data/hooks';
 import { formatAge, toDateKey } from '@/domain/dates';
 import { checkupFigures, checkupReport } from '@/domain/report';
 import { count, t } from '@/i18n';
@@ -29,6 +29,8 @@ export function StatsScreen() {
   const child = useActiveChild();
   const entries = useRecords('entries', child?.id);
   const metrics = useMetrics(child?.id);
+  const sees = useSees(child?.id);
+  const apgar = useApgar(child?.id)?.data.scores;
   const units = useUnits();
   const theme = useTheme();
   const now = useNow(60_000);
@@ -38,9 +40,10 @@ export function StatsScreen() {
   const { busy, error, run } = useAction();
   if (!child) return null;
 
-  const { figures, trackedDays } = checkupFigures(child, entries, units, now, days);
+  const { figures, trackedDays } = checkupFigures(child, entries, units, now, days, sees);
 
-  const checkup = (
+  const hasDaily = sees('feeding') || sees('sleep') || sees('diaper');
+  const checkup = (hasDaily || sees('growth')) && (
     <Panel>
       <Section title={t('For the checkup')}>
         <ChoiceChips value={days} onChange={setDays} choices={PERIODS.map((value) => ({ value, label: count('days', value) }))} />
@@ -66,7 +69,7 @@ export function StatsScreen() {
           title={t('Share with your doctor')}
           icon="share-variant"
           busy={busy}
-          onPress={() => run(async () => setMessage(await shareText(checkupReport(child, entries, units, now, days))))}
+          onPress={() => run(async () => setMessage(await shareText(checkupReport(child, entries, units, now, days, sees, apgar))))}
         />
         {message && <Notice level="info" title={message} />}
         <FormError message={error} />
@@ -89,25 +92,32 @@ export function StatsScreen() {
       <Columns
         main={
           <>
-            <Panel>
-              <GrowthChart child={child} entries={entries} units={units} />
-            </Panel>
+            {!sees('growth') && !hasDaily && !sees('stats') && <Text color="muted">{t('This part is not shared with you.')}</Text>}
+            {sees('growth') && (
+              <Panel>
+                <GrowthChart child={child} entries={entries} units={units} />
+              </Panel>
+            )}
             {!wide && checkup}
-            <Panel>
-              <Section title={t('Day by day')}>
-                <DailyChart entries={entries} units={units} days={days} now={now} />
-              </Section>
-            </Panel>
-            <Panel>
-              <Section title={t('Your own stats')} action={<LinkButton title={t('Edit')} onPress={() => router.push('/metrics')} />}>
-                {metrics.length === 0 && (
-                  <Text color="muted">{t('Add anything else you want to follow, for example oxygen level or crying.')}</Text>
-                )}
-                {metrics.map((metric) => (
-                  <MetricChart key={metric.id} metric={metric} entries={entries} days={days} now={now} />
-                ))}
-              </Section>
-            </Panel>
+            {hasDaily && (
+              <Panel>
+                <Section title={t('Day by day')}>
+                  <DailyChart entries={entries} units={units} days={days} now={now} sees={sees} />
+                </Section>
+              </Panel>
+            )}
+            {sees('stats') && (
+              <Panel>
+                <Section title={t('Your own stats')} action={<LinkButton title={t('Edit')} onPress={() => router.push('/metrics')} />}>
+                  {metrics.length === 0 && (
+                    <Text color="muted">{t('Add anything else you want to follow, for example oxygen level or crying.')}</Text>
+                  )}
+                  {metrics.map((metric) => (
+                    <MetricChart key={metric.id} metric={metric} entries={entries} days={days} now={now} />
+                  ))}
+                </Section>
+              </Panel>
+            )}
           </>
         }
         side={wide && checkup}

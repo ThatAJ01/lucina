@@ -25,7 +25,7 @@ export function createSupabaseRemote(client: SupabaseClient): Remote {
 
     async listMembers() {
       const [members, profiles] = await Promise.all([
-        client.from('child_members').select('child_id, user_id, role'),
+        client.from('child_members').select('child_id, user_id, role, relation, sees'),
         client.from('profiles').select('id, display_name'),
       ]);
       check(members.error);
@@ -35,6 +35,8 @@ export function createSupabaseRemote(client: SupabaseClient): Remote {
         childId: m.child_id as string,
         userId: m.user_id as string,
         role: m.role as MemberRole,
+        relation: m.relation as string,
+        sees: m.sees as Member['sees'],
         displayName: names.get(m.user_id as string) || '?',
       }));
     },

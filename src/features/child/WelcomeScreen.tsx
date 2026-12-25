@@ -65,9 +65,6 @@ export function WelcomeScreen() {
           detail={t('The numbers your pediatrician asks for, on one page.')}
         />
       </View>
-      <Text variant="small" color="muted">
-        {t('Lucina keeps notes. It does not give medical advice. If you are worried about your baby, call your doctor.')}
-      </Text>
     </Screen>
   );
 }
@@ -119,9 +116,6 @@ function WelcomePage() {
         ))}
       </Tiles>
       <PinCard hasData={false} />
-      <Text variant="small" color="muted">
-        {t('Lucina is open source and keeps notes. It does not give medical advice. If you are worried about your baby, call your doctor.')}
-      </Text>
     </Screen>
   );
 }

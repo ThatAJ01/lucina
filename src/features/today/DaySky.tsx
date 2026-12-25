@@ -3,7 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 
-import { formatDuration, MINUTE, timeAgo } from '@/domain/dates';
+import { formatDate, formatDuration, MINUTE, timeAgo, toDateKey } from '@/domain/dates';
 import { dayArc, sleepState } from '@/domain/day-view';
 import type { Entry } from '@/domain/types';
 import { t } from '@/i18n';
@@ -25,18 +25,22 @@ interface Props {
   avatar: string;
   entries: readonly Entry[];
   now: Date;
+  /** False for people the sleep is not shared with. */
+  showSleep: boolean;
   /** Name, age and warnings, above the arc. */
   children: ReactNode;
 }
 
 /** The sky over today: sleep and feeds along the path of the sun and moon. */
-export function DaySky({ avatar, entries, now, children }: Props) {
+export function DaySky({ avatar, entries, now, showSleep, children }: Props) {
   const insets = useSafeAreaInsets();
   const wide = useWide();
   const state = sleepState(entries, now);
   const arc = dayArc(entries, now);
   const minutes = state ? Math.floor((now.getTime() - state.since.getTime()) / MINUTE) : 0;
-  const status = !state
+  const status = !showSleep
+    ? { label: formatDate(toDateKey(now), { weekday: 'long', day: 'numeric', month: 'long' }), figure: t('Hello!') }
+    : !state
     ? { label: t('No sleep logged yet'), figure: t('Hello!') }
     : state.asleep
       ? { label: t('Asleep for'), figure: formatDuration(minutes) }

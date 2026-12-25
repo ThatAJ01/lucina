@@ -52,7 +52,7 @@ async function run() {
   try {
     do {
       again = false;
-      const { rejected } = await syncOnce(syncStore, remote);
+      const { rejected } = await syncOnce(syncStore, remote, userId);
       useSyncStatus.setState({ rejected });
       await syncFiles(supabase);
     } while (again);

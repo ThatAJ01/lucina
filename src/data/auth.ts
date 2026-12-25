@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { MemberRole } from '@/domain/types';
+import type { Access } from '@/domain/access';
 
 import { deleteRemoteFiles } from './files/documents';
 import { forgetChild, useStore, wipeStore } from './store';
@@ -73,10 +73,15 @@ export async function deleteAccount() {
   await wipeStore();
 }
 
-export async function createInvite(childId: string, role: Exclude<MemberRole, 'owner'>): Promise<string> {
+export async function createInvite(childId: string, relation: string, { role, sees }: Access): Promise<string> {
   // The child may have been added a second ago; the server has to know it first.
   await requestSync();
-  const { data, error } = await requireSupabase().rpc('create_invite', { target_child: childId, invite_role: role });
+  const { data, error } = await requireSupabase().rpc('create_invite', {
+    target_child: childId,
+    invite_role: role,
+    invite_relation: relation,
+    invite_sees: sees,
+  });
   throwIf(error);
   return data as string;
 }
@@ -87,6 +92,26 @@ export async function acceptInvite(code: string): Promise<string> {
   throwIf(error);
   await requestSync();
   return data as string;
+}
+
+export async function setRelation(childId: string, userId: string, relation: string) {
+  const { error } = await requireSupabase().rpc('set_relation', {
+    target_child: childId,
+    target_user: userId,
+    new_relation: relation,
+  });
+  throwIf(error);
+  await requestSync();
+}
+
+export async function setAccess(childId: string, userId: string, { role, sees }: Access) {
+  const { error } = await requireSupabase().rpc('set_access', {
+    target_child: childId,
+    target_user: userId,
+    new_role: role,
+    new_sees: sees,
+  });
+  throwIf(error);
 }
 
 export async function removeMember(childId: string, userId: string) {

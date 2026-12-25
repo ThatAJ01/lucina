@@ -35,7 +35,7 @@ function Fields({ draft, set }: FieldsProps<Draft>) {
 }
 
 export const diaperForm: EntryForm<'diaper', Draft> = {
-  timed: () => false,
+  span: () => 'moment',
   init: (data) => ({
     contents: data ? [...(data.wet ? ['wet'] : []), ...(data.dirty ? ['dirty'] : [])] : ['wet'],
     stoolColor: data?.stoolColor,

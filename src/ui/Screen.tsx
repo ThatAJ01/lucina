@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SiteFooter } from './SiteFooter';
 import { space, useTheme } from './theme';
 import { FORM_WIDTH, PAGE_WIDTH, PageWidthContext, useWide } from './wide';
 
@@ -36,6 +37,7 @@ function PhoneScreen({ children, hero, footer, overlay, withoutHeader = false }:
         <View style={[styles.content, hero ? styles.afterHero : withoutHeader && { paddingTop: insets.top + space.l }]}>
           {children}
         </View>
+        {withoutHeader && <SiteFooter />}
       </ScrollView>
       {overlay && <View style={styles.overlay}>{overlay}</View>}
       {footer && (
@@ -70,6 +72,7 @@ function WebPage({ children, hero, footer, overlay, page = false }: Props) {
               </View>
             )}
           </View>
+          {page && <SiteFooter />}
         </ScrollView>
         {overlay && <View style={styles.overlay}>{overlay}</View>}
       </View>

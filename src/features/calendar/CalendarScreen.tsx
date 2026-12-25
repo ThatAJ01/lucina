@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 
-import { useActiveChild, useCanEdit, useRecords } from '@/data/hooks';
+import { useActiveChild, useCanEdit, useRecords, useSees } from '@/data/hooks';
 import { formatDate, relativeDay, toDateKey } from '@/domain/dates';
 import { occurrencesOn } from '@/domain/routines';
 import { AppointmentCard } from '@/features/appointments/AppointmentCard';
@@ -29,6 +29,7 @@ export function CalendarScreen() {
   const routines = useRecords('routines', child?.id);
   const appointments = useRecords('appointments', child?.id);
   const canEdit = useCanEdit(child?.id);
+  const sees = useSees(child?.id);
 
   const marks = useMemo(() => {
     const map = new Map<string, DayMark>();
@@ -49,7 +50,9 @@ export function CalendarScreen() {
   const next = appointments
     .filter((a) => new Date(a.endAt) >= now)
     .sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0];
-  const nextText = next
+  const nextText = !sees('appointments')
+    ? undefined
+    : next
     ? t('Next: {title}, {day}', { title: next.title, day: relativeDay(toDateKey(new Date(next.startAt)), today) })
     : t('No appointments coming up');
   const plan = occurrencesOn(routines, entries, selected);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import type { Part, Sees } from '@/domain/access';
 import { formatDate, formatDuration, lastDays, toDateKey } from '@/domain/dates';
 import { average, completeDays, dailyStats, type NumericStat } from '@/domain/stats';
 import type { Entry } from '@/domain/types';
@@ -8,6 +9,10 @@ import { localNumber, t } from '@/i18n';
 import { ColumnChart } from '@/ui/charts/ColumnChart';
 import { ChoiceChips } from '@/ui/Chips';
 import type { Tone } from '@/ui/theme';
+
+const PART: Record<NumericStat, Part> = {
+  feeds: 'feeding', milkMl: 'feeding', breastMinutes: 'feeding', sleepMinutes: 'sleep', wet: 'diaper', dirty: 'diaper',
+};
 
 interface StatView {
   label: string;
@@ -57,11 +62,14 @@ interface Props {
   units: UnitSystem;
   days: number;
   now: Date;
+  sees: Sees;
 }
 
-export function DailyChart({ entries, units, days, now }: Props) {
-  const [field, setField] = useState<NumericStat>('feeds');
+export function DailyChart({ entries, units, days, now, sees }: Props) {
+  const [chosen, setField] = useState<NumericStat>('feeds');
   const views = viewsFor(units);
+  const fields = (Object.keys(views) as NumericStat[]).filter((value) => sees(PART[value]));
+  const field = fields.includes(chosen) ? chosen : fields[0];
   const view = views[field];
   const today = toDateKey(now);
   const stats = dailyStats(entries, lastDays(today, days), now);
@@ -72,7 +80,7 @@ export function DailyChart({ entries, units, days, now }: Props) {
       <ChoiceChips
         value={field}
         onChange={setField}
-        choices={(Object.keys(views) as NumericStat[]).map((value) => ({ value, label: views[value].label }))}
+        choices={fields.map((value) => ({ value, label: views[value].label }))}
       />
       <ColumnChart
         key={`${field}-${days}`}

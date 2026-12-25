@@ -1,3 +1,6 @@
+import type { Part } from './access';
+import type { ApgarScore } from './apgar';
+
 /** Fields every synced record carries. Mirrors the envelope in supabase/migrations. */
 export interface RecordEnvelope {
   id: string;
@@ -57,6 +60,8 @@ export interface EntryDataMap {
   milestone: { name: string };
   care: { name: string };
   custom: { metricId: string; value: number | boolean | string };
+  /** From the birth record. One entry per child, kept out of the daily log. */
+  apgar: { scores: ApgarScore[] };
 }
 
 export type EntryType = keyof EntryDataMap;
@@ -151,6 +156,10 @@ export interface Member {
   childId: string;
   userId: string;
   role: MemberRole;
+  /** Who they are to the child: a key from src/domain/access.ts or the family's own words. */
+  relation: string;
+  /** The parts somebody with view only access sees. Null means everything. */
+  sees: Part[] | null;
   displayName: string;
 }
 

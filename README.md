@@ -5,15 +5,16 @@ An open source website, laid out for both computers and phones, that helps new p
 - **Care plan**: write down instructions such as "feed every 3 hours, alternate sides" and tick them off each day. An item can also check in by itself, for example a bottle at midnight.
 - **Emergency**: the ambulance and poison lines of your country, your doctors, and what they will ask you, one tap from the first screen and without a connection.
 - **Documents**: hospital reports, vaccination records and photos of papers.
-- **Log**: feeding (breast, bottle, solids), sleep, diapers, growth, temperature, medicine, pumping and notes. Feeds, sleep and diapers take one tap on the first screen, with undo. Feeds and sleep can run as timers.
+- **Log**: feeding (breast, bottle, solids), sleep, diapers, growth, temperature, medicine, pumping and notes. Feeds, sleep and diapers take one tap on the first screen, with undo. Feeds and sleep can run as timers, or you enter the times by hand, also for something that happened earlier.
 - **Growth**: the numbers paediatricians ask for, growth curves against the WHO standards, and a text report to share with the doctor.
+- **Apgar score**: the numbers from the birth record on the first screen, with the whole method explained and its sources.
 - **Your own stats**: a number, yes/no or text, with a chart for numbers.
 - **Appointments**: checkups, vaccinations and specialists, with reminders.
 - **Calendar**: appointments and care plan appear in Google Calendar or Apple Calendar.
 - **Profiles**: every child has an animal or a photo that sits in the nest.
 - **Languages**: Czech, Slovak and English.
 - **Night look**: the app turns dark in the evening, so feeds at 3 a.m. stay dim.
-- **Sharing**: two or more people keep the same log, each on their own phone.
+- **Sharing**: Mom, Dad, grandparents, the doctor or anybody else follow along on their own phone. You choose who can log and which parts the others see.
 
 Pin it to the home screen and it opens full screen like an app. It works offline and without an account: what you log stays in your browser. An account is needed only for sharing.
 
@@ -87,13 +88,15 @@ Sharing needs a server. Lucina uses [Supabase](https://supabase.com), which is o
 5. Copy `.env.example` to `.env.local` and fill in the project URL and the **publishable** (anon) key. Never use the secret key: everything in the app can be read by whoever installs it.
 6. Restart `npm run web`. For the website, add the same two variables as build variables in Cloudflare; for installed apps, in the project on expo.dev.
 
-Then, in the app: **More > Share with family > create a code**. The other person signs in and enters it. A code works once and expires after 48 hours.
+Then, in the app: **More > Share with family**, choose who it is and create a code. The other person signs in and enters it. A code works once and expires after 48 hours.
 
 | Role | See | Log and edit | Invite, remove, delete the profile |
 | --- | --- | --- | --- |
 | Owner | yes | yes | yes |
 | Editor | yes | yes | no |
-| Viewer | yes | no | no |
+| Viewer | what the owner chose | no | no |
+
+Who somebody is (Mom, Dad, Grandma, Grandpa, Doctor or your own words) is a name tag and suggests a role. It gives no rights by itself. For viewers, the owner ticks the parts they see, such as sleep and growth but not medicines. The profile with allergies and notes, and the emergency contacts, are visible to everyone who joined. Tap a person to change any of this later.
 
 The database enforces these rules, not only the app. If two people edit the same entry, the later edit wins.
 

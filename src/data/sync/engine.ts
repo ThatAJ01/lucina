@@ -1,3 +1,4 @@
+import { isShown, seesOf, seesTheSame } from '@/domain/access';
 import type { Child, CollectionName, Collections, Member } from '@/domain/types';
 
 import { CHILD_COLLECTIONS, COLLECTIONS, type ChildCollection } from '../records';
@@ -13,7 +14,10 @@ export interface SyncStore {
   applyRemote<C extends CollectionName>(collection: C, records: readonly Collections[C][]): void;
   markPushed<C extends CollectionName>(collection: C, records: readonly Collections[C][]): void;
   forgetChild(childId: string): void;
+  members(): Member[];
   setMembers(members: Member[]): void;
+  /** Drops what is not shown any more and reads the rest of this child again from the start. */
+  startOver(childId: string, isKept: <C extends ChildCollection>(collection: C, record: Collections[C]) => boolean): void;
 }
 
 export interface SyncResult {
@@ -29,7 +33,7 @@ const BATCH = 200;
 const OVERLAP_MS = 60_000;
 
 /** One full round: learn which children are ours, send local changes, fetch remote ones. */
-export async function syncOnce(store: SyncStore, remote: Remote): Promise<SyncResult> {
+export async function syncOnce(store: SyncStore, remote: Remote, userId: string): Promise<SyncResult> {
   const children = await remote.listChildren();
   forgetLostChildren(store, children);
   store.applyRemote('children', children);
@@ -40,10 +44,11 @@ export async function syncOnce(store: SyncStore, remote: Remote): Promise<SyncRe
   // List again: children created on this phone exist on the server only now.
   const childIds = (await remote.listChildren()).map((child) => child.id);
   store.setSharedChildIds(childIds);
+  // Before fetching, because the owner may have changed what we get to see.
+  followAccess(store, await remote.listMembers(), userId);
   for (const childId of childIds) {
     for (const collection of CHILD_COLLECTIONS) await pullCollection(store, remote, collection, childId);
   }
-  store.setMembers(await remote.listMembers());
   return { rejected };
 }
 
@@ -53,6 +58,21 @@ function forgetLostChildren(store: SyncStore, children: readonly Child[]) {
   for (const id of store.sharedChildIds()) {
     if (!present.has(id)) store.forgetChild(id);
   }
+}
+
+/**
+ * The server only sends rows we may see, and only what is new. So when our
+ * access changes, old rows have to go, and newly visible ones have to be asked for.
+ */
+function followAccess(store: SyncStore, members: Member[], userId: string) {
+  const before = store.members();
+  for (const mine of members.filter((m) => m.userId === userId)) {
+    const previous = before.find((m) => m.userId === userId && m.childId === mine.childId);
+    if (!previous || seesTheSame(previous, mine)) continue;
+    const sees = seesOf(mine);
+    store.startOver(mine.childId, (collection, record) => isShown(sees, collection, record));
+  }
+  store.setMembers(members);
 }
 
 async function pushCollection<C extends CollectionName>(store: SyncStore, remote: Remote, collection: C) {

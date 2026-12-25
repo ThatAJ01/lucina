@@ -39,7 +39,7 @@ function Fields({ draft, set, context: { metric } }: FieldsProps<Draft>) {
 
 /** A value for a measurement the family defined themselves. */
 export const customForm: EntryForm<'custom', Draft> = {
-  timed: () => false,
+  span: () => 'moment',
   init: (data) => ({
     text: data == null || typeof data.value === 'boolean' ? '' : String(data.value),
     yes: typeof data?.value === 'boolean' ? data.value : true,

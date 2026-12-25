@@ -28,6 +28,8 @@ export interface PlanInput {
   include: { appointments: boolean; routines: boolean; dailySummary: boolean };
   unitSystem: UnitSystem;
   now: Date;
+  /** Children we see only parts of: a daily summary would be wrong for them. */
+  partlySeen?: readonly string[];
 }
 
 const ROUTINE_MINUTES = 15;
@@ -102,7 +104,7 @@ export function planEvents(input: PlanInput): PlannedEvent[] {
     ...(input.include.routines
       ? input.routines.filter((r) => r.childId === child.id).flatMap((r) => routineEvents(r, child))
       : []),
-    ...(input.include.dailySummary ? summaryEvents(input, child) : []),
+    ...(input.include.dailySummary && !input.partlySeen?.includes(child.id) ? summaryEvents(input, child) : []),
   ]);
 }
 

@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { useActiveChild, useCanEdit, useMetrics, useRecords, useUnits } from '@/data/hooks';
 import { newEnvelope } from '@/data/new-record';
 import { deleteRecord, saveRecord, useStore } from '@/data/store';
-import { addDays, DAY, fromDateKey, MINUTE, timeAgo } from '@/domain/dates';
+import { addDays, DAY, formatDuration, fromDateKey, MINUTE, timeAgo } from '@/domain/dates';
 import { latestOf, nextBreastSide } from '@/domain/day-view';
-import type { BreastSide, Child, Entry, EntryType, Metric } from '@/domain/types';
+import type { BreastSide, Child, Entry, Metric } from '@/domain/types';
 import { t } from '@/i18n';
 import { HeaderBand } from '@/ui/Band';
-import { Button } from '@/ui/Button';
+import { Button, LinkButton } from '@/ui/Button';
 import { ChoiceChips } from '@/ui/Chips';
 import { closeScreen } from '@/ui/close-screen';
 import { DateTimeField } from '@/ui/DateTimeField';
@@ -19,10 +19,10 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
-import { CATALOG, describeEntry, isEntryType } from './catalog';
+import { CATALOG, describeEntry, isLoggedType, type LoggedType } from './catalog';
 import { formFor } from './forms';
 
-type Params = { type: string; id?: string; metricId?: string; routineKey?: string; at?: string; method?: string };
+type Params = { type: string; id?: string; metricId?: string; routineKey?: string; at?: string; method?: string; manual?: string };
 
 /** Adds an entry, or edits the one given by `id`. */
 export function LogScreen() {
@@ -33,7 +33,7 @@ export function LogScreen() {
   const entry = useStore((s) => (params.id ? s.tables.entries[params.id] : undefined));
   const type = entry?.type ?? params.type;
 
-  if (!child || !isEntryType(type) || (params.id && !entry)) {
+  if (!child || !isLoggedType(type) || (params.id && !entry)) {
     return (
       <Gone message={t('This entry no longer exists.')} />
     );
@@ -54,9 +54,13 @@ export function LogScreen() {
   );
 }
 
+/** Usual lengths in minutes, so that nobody has to work out when it ended. */
+const LENGTHS = { sleep: [30, 60, 90, 120, 180], other: [5, 10, 15, 20, 30, 45] };
+const lengthsOf = (type: LoggedType) => (type === 'sleep' ? LENGTHS.sleep : LENGTHS.other);
+
 interface FormProps {
   child: Child;
-  type: EntryType;
+  type: LoggedType;
   entry: Entry | null;
   metric: Metric | null;
   previous: Entry | null;
@@ -73,12 +77,22 @@ function LogForm({ child, type, entry, metric, previous, side, params }: FormPro
   };
 
   const [draft, setDraft] = useState(() => form.init(entry?.data ?? null, context));
-  const [startAt, setStartAt] = useState(() => new Date(entry?.startAt ?? params.at ?? Date.now()));
-  const [running, setRunning] = useState(entry ? entry.data.running === true : true);
+  const usualLength = (type === 'sleep' ? 60 : 15) * MINUTE;
+  // Somebody who asked to enter the times by hand gets a finished entry to correct.
+  const byHand = !entry && params.manual === '1';
+  const span = form.span(draft);
+  const [startAt, setStart] = useState(
+    () => new Date(entry?.startAt ?? params.at ?? Date.now() - (byHand && span === 'timer' ? usualLength : 0)),
+  );
+  const [running, setRunning] = useState(entry ? entry.data.running === true : !byHand);
   const [endAt, setEndAt] = useState(() => new Date(entry?.endAt ?? Date.now()));
+  /** For entries where the end is only noted by those who want to. */
+  const [hasEnd, setHasEnd] = useState(Boolean(entry?.endAt));
   const [note, setNote] = useState(entry?.note ?? '');
   const [error, setError] = useState<string | null>(null);
-  const timed = form.timed(draft);
+  const isTimer = span === 'timer';
+  const isRunning = isTimer && running;
+  const showEnd = isTimer ? !running : span === 'lasting' && hasEnd;
   // Pumping can start before the birth, but not a year before.
   const earliest = fromDateKey(addDays(child.birthDate, -300));
 
@@ -86,8 +100,44 @@ function LogForm({ child, type, entry, metric, previous, side, params }: FormPro
     setRunning(next);
     // A finished entry needs a start before its end, so suggest something sensible.
     if (!next && endAt.getTime() - startAt.getTime() < MINUTE) {
-      setStartAt(new Date(endAt.getTime() - (type === 'sleep' ? 60 : 15) * MINUTE));
+      setStart(new Date(endAt.getTime() - usualLength));
     }
+  }
+
+  /** While entering something new, the end moves along. Correcting the start of a saved entry leaves its end alone. */
+  function setStartAt(next: Date) {
+    if (!entry && showEnd) setEndAt(new Date(endAt.getTime() + next.getTime() - startAt.getTime()));
+    setStart(next);
+  }
+
+  /** Switching from a bottle to the breast turns one time into two. */
+  function change(patch: object) {
+    const next = { ...draft, ...patch };
+    setDraft(next);
+    if (form.span(next) === 'timer' && !isTimer && !running && endAt.getTime() - startAt.getTime() < MINUTE) {
+      setStart(new Date(endAt.getTime() - usualLength));
+    }
+  }
+
+  /** Counts from the start, or back from the end when it would not be over yet. */
+  function setLength(minutes: number) {
+    const end = startAt.getTime() + minutes * MINUTE;
+    const latest = Math.min(endAt.getTime(), Date.now());
+    if (end <= Date.now()) setEndAt(new Date(end));
+    else {
+      setEndAt(new Date(latest));
+      setStart(new Date(latest - minutes * MINUTE));
+    }
+  }
+
+  function addEnd() {
+    setHasEnd(true);
+    // What was just logged usually ends now; for an earlier start, suggest the usual length.
+    if (Date.now() - startAt.getTime() < usualLength) {
+      const end = new Date();
+      setEndAt(end);
+      setStart(new Date(end.getTime() - usualLength));
+    } else setEndAt(new Date(startAt.getTime() + usualLength));
   }
 
   function save() {
@@ -95,11 +145,11 @@ function LogForm({ child, type, entry, metric, previous, side, params }: FormPro
     if ('error' in result) return setError(result.error);
     if (startAt.getTime() > Date.now() + 5 * MINUTE) return setError(t('The time is in the future'));
     if (startAt < earliest) return setError(t('This is long before the birth. Check the date.'));
-    if (timed && running && startAt.getTime() < Date.now() - DAY) {
-      return setError(t('A timer cannot start more than a day ago. Choose Finished and set the end.'));
+    if (isRunning && startAt.getTime() < Date.now() - DAY) {
+      return setError(t('A timer cannot start more than a day ago. Set when it ended instead.'));
     }
-    if (timed && !running && endAt.getTime() > Date.now() + 5 * MINUTE) return setError(t('The time is in the future'));
-    if (timed && !running && endAt <= startAt) return setError(t('The end has to be after the start'));
+    if (showEnd && endAt.getTime() > Date.now() + 5 * MINUTE) return setError(t('The time is in the future'));
+    if (showEnd && endAt <= startAt) return setError(t('The end has to be after the start'));
 
     const routineKey = entry?.data.routineKey ?? params.routineKey;
     saveRecord('entries', {
@@ -108,8 +158,8 @@ function LogForm({ child, type, entry, metric, previous, side, params }: FormPro
       deletedAt: null,
       type,
       startAt: startAt.toISOString(),
-      endAt: timed && !running ? endAt.toISOString() : null,
-      data: { ...result.data, ...(routineKey && { routineKey }), ...(timed && running && { running: true }) },
+      endAt: showEnd ? endAt.toISOString() : null,
+      data: { ...result.data, ...(routineKey && { routineKey }), ...(isRunning && { running: true }) },
       note: note.trim(),
     } as Entry);
     closeScreen();
@@ -143,26 +193,39 @@ function LogForm({ child, type, entry, metric, previous, side, params }: FormPro
       footer={
         <>
           <FormError message={error} />
-          <Button title={timed && running && !entry ? t('Start timer') : t('Save')} onPress={save} />
+          <Button title={isRunning && !entry ? t('Start timer') : t('Save')} onPress={save} />
         </>
       }>
       {entry?.data.autoWithin !== undefined && (
         <Notice level="info" title={t('This was logged automatically')} detail={t('Nobody confirmed it. Correct what is different and save, or delete it if it did not happen.')} />
       )}
-      <form.Fields draft={draft} set={(patch) => setDraft((d) => ({ ...d, ...patch }))} context={context} />
-      {timed && (
+      <form.Fields draft={draft} set={change} context={context} />
+      {isTimer && (
         <ChoiceChips
           label={t('When')}
           value={running ? 'running' : 'finished'}
           onChange={(value) => chooseRunning(value === 'running')}
           choices={[
-            { value: 'running', label: t('Happening now') },
-            { value: 'finished', label: t('Finished') },
+            { value: 'running', label: entry ? t('Happening now') : t('Start timer') },
+            { value: 'finished', label: entry ? t('Finished') : t('Enter times') },
           ]}
         />
       )}
-      <DateTimeField label={timed ? t('Begins') : t('Time')} mode="datetime" value={startAt} onChange={setStartAt} />
-      {timed && !running && <DateTimeField label={t('End')} mode="datetime" value={endAt} onChange={setEndAt} />}
+      <DateTimeField label={isTimer || showEnd ? t('Begins') : t('Time')} mode="datetime" value={startAt} onChange={setStartAt} />
+      {showEnd && (
+        <>
+          <DateTimeField label={t('End')} mode="datetime" value={endAt} onChange={setEndAt} />
+          <ChoiceChips
+            label={t('How long it took')}
+            value={Math.round((endAt.getTime() - startAt.getTime()) / MINUTE)}
+            onChange={setLength}
+            choices={lengthsOf(type).map((minutes) => ({ value: minutes, label: formatDuration(minutes) }))}
+          />
+        </>
+      )}
+      {span === 'lasting' && (
+        <LinkButton title={hasEnd ? t('Without an end') : t('Add an end')} onPress={hasEnd ? () => setHasEnd(false) : addEnd} />
+      )}
       <TextField label={t('Note')} multiline maxLength={4000} value={note} onChangeText={setNote} />
       {entry && (
         <Button

@@ -68,14 +68,15 @@ export async function startServer() {
   }
 
   /** What createSupabaseRemote() does, but talking to this database directly. */
-  function remoteFor(userId: string, pageSize = 500): Remote {
+  function remoteFor(userId: string, pageSize = 500): Remote & { userId: string } {
     return {
+      userId,
       listChildren: async () => (await as(userId, 'select * from public.children')).map((r) => fromRow<Child>(r)),
       listMembers: async () =>
         (
           await as(
             userId,
-            `select m.child_id, m.user_id, m.role, p.display_name
+            `select m.child_id, m.user_id, m.role, m.relation, m.sees, p.display_name
              from public.child_members m join public.profiles p on p.id = m.user_id`,
           )
         ).map((r) => fromRow<Member>(r)),
