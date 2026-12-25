@@ -44,10 +44,16 @@ for (const path of walk(join(dist, '_expo')).filter((file) => /[[\]]/.test(basen
 const vendor = join(dist, 'assets/node_modules');
 if (existsSync(vendor)) {
   // Copied instead of renamed: Windows refuses that while a dev server watches the folder.
-  cpSync(vendor, join(dist, 'assets/vendor'), { recursive: true });
+  // Names lose their "@" too: Cloudflare redirects such addresses, which costs a request each.
+  for (const name of readdirSync(vendor)) {
+    cpSync(join(vendor, name), join(dist, 'assets/vendor', name.replace('@', '')), { recursive: true });
+  }
   rmSync(vendor, { recursive: true, force: true, maxRetries: 5 });
+  replaceEverywhere('/assets/node_modules/@', '/assets/vendor/');
   replaceEverywhere('/assets/node_modules/', '/assets/vendor/');
 }
+// Larger copies of icons are for phone apps. The website only refers to the plain ones.
+for (const path of walk(join(dist, 'assets')).filter((file) => /@\dx\.png$/.test(file))) rmSync(path);
 
 // The files a phone keeps for use without a connection.
 const files = walk(dist).filter((path) => !/\.(map|txt)$|metadata\.json$|index\.html$/.test(path));
