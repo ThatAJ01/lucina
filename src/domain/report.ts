@@ -1,11 +1,11 @@
 import { localNumber, t, tKnown } from '@/i18n';
 
 import { type Sees, seesAll } from './access';
-import type { ApgarScore } from './apgar';
+import { type ApgarScore, sumSigns } from './apgar';
 import { formatAge, formatDate, formatDuration, toDateKey } from './dates';
 import { formatPercentile, percentile, type GrowthMeasure, type GrowthPoint } from './growth';
 import { checkupSummary, type CheckupSummary } from './stats';
-import type { Child, Entry } from './types';
+import { type Child, type Entry, isApgarCheck } from './types';
 import { formatQuantity, unitLabel, type UnitSystem } from './units';
 
 export interface Figure {
@@ -129,6 +129,11 @@ export function checkupReport(
       figures.map((f) => `${f.label}: ${f.value} (${f.detail})`),
     ),
     ...section(t('Temperature of 38 °C / 100.4 °F or more'), fevers),
+    ...section(
+      t('Apgar checks by the family'),
+      recent.filter(isApgarCheck).map((e) =>
+        [`${formatDate(e.startAt)}: ${t('{total} of 10', { total: sumSigns(e.data.check) })}`, e.note].filter(Boolean).join(', ')),
+    ),
     ...section(t('Symptoms'), symptoms),
     ...section(t('Medicines'), medicines),
     ...section(t('Allergies'), child.allergies ? [child.allergies] : []),

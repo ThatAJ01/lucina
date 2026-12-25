@@ -1,5 +1,5 @@
 import type { Part } from './access';
-import type { ApgarScore } from './apgar';
+import type { ApgarScore, ApgarSigns } from './apgar';
 
 /** Fields every synced record carries. Mirrors the envelope in supabase/migrations. */
 export interface RecordEnvelope {
@@ -60,8 +60,8 @@ export interface EntryDataMap {
   milestone: { name: string };
   care: { name: string };
   custom: { metricId: string; value: number | boolean | string };
-  /** From the birth record. One entry per child, kept out of the daily log. */
-  apgar: { scores: ApgarScore[] };
+  /** "scores" is the birth record, one entry per child. "check" is one look at the five signs later on. */
+  apgar: { scores: ApgarScore[] } | { check: ApgarSigns };
 }
 
 export type EntryType = keyof EntryDataMap;
@@ -84,6 +84,11 @@ export type EntryOf<T extends EntryType> = RecordEnvelope & {
 
 /** Distributes over the union so that checking `type` narrows `data`. */
 export type Entry = { [T in EntryType]: EntryOf<T> }[EntryType];
+
+export type BirthApgar = EntryOf<'apgar'> & { data: { scores: ApgarScore[] } };
+export type ApgarCheck = EntryOf<'apgar'> & { data: { check: ApgarSigns } };
+export const isBirthApgar = (entry: Entry): entry is BirthApgar => entry.type === 'apgar' && 'scores' in entry.data;
+export const isApgarCheck = (entry: Entry): entry is ApgarCheck => entry.type === 'apgar' && 'check' in entry.data;
 
 export type MetricKind = 'number' | 'yesno' | 'text';
 

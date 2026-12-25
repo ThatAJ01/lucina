@@ -1,4 +1,4 @@
-import { useActiveChild, useApgar, useCanEdit, useSees } from '@/data/hooks';
+import { useActiveChild, useApgar, useApgarChecks, useCanEdit, useSees } from '@/data/hooks';
 import { t } from '@/i18n';
 import { HeaderBand } from '@/ui/Band';
 import { Section } from '@/ui/Card';
@@ -8,12 +8,14 @@ import { Columns, Panel } from '@/ui/wide';
 
 import { ApgarDials } from './ApgarDials';
 import { ApgarForm } from './ApgarForm';
+import { ApgarHistory } from './ApgarHistory';
 import { ApgarMethod, ApgarSigns } from './ApgarMethod';
 
 /** The score of this baby, and everything a parent may want to know about it. */
 export function ApgarScreen() {
   const child = useActiveChild();
   const entry = useApgar(child?.id);
+  const checks = useApgarChecks(child?.id);
   const canEdit = useCanEdit(child?.id);
   const sees = useSees(child?.id);
   if (!child) return <Gone />;
@@ -27,12 +29,17 @@ export function ApgarScreen() {
           tone="body"
           glyph="heart"
           title={t('Apgar score')}
-          detail={t('How your baby did in the first minutes after birth')}
+          detail={t('In the first minutes after birth, and your own checks later')}
         />
       }>
       <Columns
         main={
           <>
+            {(canEdit || checks.length > 0) && (
+              <Panel>
+                <ApgarHistory checks={checks} canEdit={canEdit} />
+              </Panel>
+            )}
             {!canEdit && scores.length > 0 && (
               <Panel>
                 <Section title={child.name}>

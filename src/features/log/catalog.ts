@@ -1,4 +1,5 @@
 import { formatDuration, MINUTE } from '@/domain/dates';
+import { sumSigns } from '@/domain/apgar';
 import type { BreastSide, Entry, EntryType, Metric, MilkKind, StoolColor } from '@/domain/types';
 import { formatQuantity, type UnitSystem } from '@/domain/units';
 import { type MessageKey, t, tKnown } from '@/i18n';
@@ -104,7 +105,9 @@ export function describeEntry(
     case 'sleep':
       return { title: label, detail: join(time) };
     case 'apgar':
-      return { title: label, detail: entry.data.scores.map((score) => score.total).join(', ') };
+      return 'check' in entry.data
+        ? { title: t('Apgar check'), detail: t('{total} of 10', { total: sumSigns(entry.data.check) }) }
+        : { title: label, detail: entry.data.scores.map((score) => score.total).join(', ') };
     case 'custom': {
       const { metricId, value } = entry.data;
       const metric = metrics.find((m) => m.id === metricId);

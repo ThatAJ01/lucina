@@ -49,7 +49,13 @@ interface RowProps {
 /** Shows who wrote the entry when that was somebody else. */
 function EntryRow({ entry, units, metrics, isFirst, isLast }: RowProps) {
   const theme = useTheme();
-  const open = useSinglePress(() => router.push({ pathname: '/log/[type]', params: { type: entry.type, id: entry.id } }));
+  const open = useSinglePress(() =>
+    router.push(
+      entry.type === 'apgar'
+        ? { pathname: '/apgar-check', params: { id: entry.id } }
+        : { pathname: '/log/[type]', params: { type: entry.type, id: entry.id } },
+    ),
+  );
   const myId = useAuth((s) => s.userId);
   const author = useStore((s) => {
     if (!entry.createdBy || entry.createdBy === myId) return undefined;

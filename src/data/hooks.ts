@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 
 import { type Sees, seesOf } from '@/domain/access';
 import { isReadable } from '@/domain/entry-check';
-import type { Child, Collections, Entry, EntryOf, Member, Metric } from '@/domain/types';
+import {
+  type ApgarCheck, type BirthApgar, type Child, type Collections, type Entry, isApgarCheck, isBirthApgar, type Member, type Metric,
+} from '@/domain/types';
 
 import { useAuth } from './auth';
 import type { ChildCollection } from './records';
@@ -20,7 +22,7 @@ export function useActiveChild(): Child | null {
   return children.find((child) => child.id === activeId) ?? children[0] ?? null;
 }
 
-/** Records of one child, without deleted ones. The Apgar score is not part of the log, see useApgar. */
+/** Records of one child, without deleted ones. The Apgar score from birth is not part of the log, see useApgar. */
 export function useRecords<C extends ChildCollection>(collection: C, childId: string | undefined): Collections[C][] {
   const table = useStore((s) => s.tables[collection]);
   return useMemo(
@@ -29,22 +31,31 @@ export function useRecords<C extends ChildCollection>(collection: C, childId: st
         (record) =>
           record.childId === childId &&
           record.deletedAt === null &&
-          (collection !== 'entries' || (isReadable(record as Entry) && (record as Entry).type !== 'apgar')),
+          (collection !== 'entries' || (isReadable(record as Entry) && !isBirthApgar(record as Entry))),
       ),
     [table, childId, collection],
   );
 }
 
 /** The score from the birth record. If two phones added one each, the later one counts. */
-export function useApgar(childId: string | undefined): EntryOf<'apgar'> | null {
+export function useApgar(childId: string | undefined): BirthApgar | null {
   const table = useStore((s) => s.tables.entries);
   return useMemo(() => {
     const found = Object.values(table).filter(
-      (entry): entry is EntryOf<'apgar'> =>
-        entry.type === 'apgar' && entry.childId === childId && entry.deletedAt === null && isReadable(entry),
+      (entry): entry is BirthApgar =>
+        isBirthApgar(entry) && entry.childId === childId && entry.deletedAt === null && isReadable(entry),
     );
     return found.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0] ?? null;
   }, [table, childId]);
+}
+
+/** What the family checked later, newest first. */
+export function useApgarChecks(childId: string | undefined): ApgarCheck[] {
+  const entries = useRecords('entries', childId);
+  return useMemo(
+    () => entries.filter(isApgarCheck).sort((a, b) => Date.parse(b.startAt) - Date.parse(a.startAt)),
+    [entries],
+  );
 }
 
 export function useMetrics(childId: string | undefined): Metric[] {

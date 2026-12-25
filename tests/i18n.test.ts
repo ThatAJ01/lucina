@@ -49,6 +49,8 @@ describe('Czech and Slovak', () => {
     expect(timeAgo('2026-03-01T10:00:00Z', new Date('2026-03-03T11:00:00Z'))).toBe('před 2 dny');
     setLanguage('sk');
     expect(formatAge('2026-03-01', '2026-03-06')).toBe('5 dní');
+    expect(formatAge('2025-03-01', '2026-06-19')).toBe('1 rok, 3 mesiace, 2 týždne, 4 dni');
+    expect(formatAge('2021-03-01', '2026-08-01')).toBe('5 rokov, 5 mesiacov');
     expect(formatPercentile(52)).toBe('52. percentil');
   });
 

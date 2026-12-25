@@ -1,8 +1,9 @@
 import { count, t } from '@/i18n';
 
+import { isWorrying } from './apgar';
 import { daysBetween, lastDays, MINUTE, timeAgo, toDateKey } from './dates';
 import { completeDays, dailyStats, weightTrend } from './stats';
-import type { Child, Entry } from './types';
+import { type Child, type Entry, isApgarCheck } from './types';
 
 /**
  * Plain rules that point out when something logged is worth a call or a
@@ -28,6 +29,15 @@ export function insights(child: Child, entries: readonly Entry[], now: Date): In
     const since = now.getTime() - Date.parse(e.startAt);
     return since >= 0 && since <= RECENT;
   });
+
+  // Only the latest: a later check that is fine means that it has passed.
+  const check = recent.filter(isApgarCheck).sort((a, b) => Date.parse(b.startAt) - Date.parse(a.startAt))[0];
+  if (check && isWorrying(check.data.check)) {
+    found.push({
+      id: 'apgar-check', level: 'urgent', title: t('Serious signs in the last Apgar check'),
+      detail: t('If your baby is like this now, call the emergency number. If it has passed, call your doctor today.'),
+    });
+  }
 
   const temperatures = recent.flatMap((e) => (e.type === 'temperature' ? [e.data.celsius] : []));
   if (temperatures.length > 0) {

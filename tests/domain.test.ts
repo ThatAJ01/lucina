@@ -31,6 +31,17 @@ describe('dates', () => {
     expect(formatAge('2026-03-01', '2026-06-05')).toBe('3 months, 4 days old');
     expect(formatAge('2026-03-05', '2026-03-01')).toBe('Due in 4 days');
   });
+
+  it('counts in years from the first birthday', () => {
+    expect(formatAge('2025-03-01', '2026-02-28')).toBe('11 months, 27 days old');
+    expect(formatAge('2025-03-01', '2026-03-01')).toBe('1 year old');
+    expect(formatAge('2025-03-01', '2026-06-19')).toBe('1 year, 3 months, 2 weeks, 4 days old');
+    expect(formatAge('2025-03-01', '2026-03-09')).toBe('1 year, 1 week, 1 day old');
+    expect(formatAge('2023-03-01', '2026-05-01')).toBe('3 years, 2 months old');
+    // Born on a leap day.
+    expect(formatAge('2024-02-29', '2025-02-28')).toBe('11 months, 30 days old');
+    expect(formatAge('2024-02-29', '2025-03-01')).toBe('1 year, 1 day old');
+  });
 });
 
 describe('units', () => {

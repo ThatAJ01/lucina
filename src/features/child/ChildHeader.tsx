@@ -25,7 +25,8 @@ export function ChildHeader({ child, today }: { child: Child; today: string }) {
         <Avatar avatar={child.avatar} size={56} />
         <View style={styles.text}>
           <Text variant="title" numberOfLines={1}>{child.name}</Text>
-          <Text>{formatAge(child.birthDate, today)}</Text>
+          {/* When it needs two lines, a number stays with its word. */}
+          <Text>{formatAge(child.birthDate, today).replace(/(\d) /g, '$1\u00A0')}</Text>
         </View>
       </Pressable>
       {siblings.length <= 2 && <Siblings list={siblings} />}

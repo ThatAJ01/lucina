@@ -96,7 +96,10 @@ export function monthsAndDays(birth: string, on: string): { months: number; days
   return { months, days: daysBetween(anchor, on) };
 }
 
-/** Days for the first two weeks, then weeks, then months: the way nurses count. */
+/**
+ * Days for the first two weeks, then weeks, then months: the way nurses count.
+ * From the first birthday in years, months, weeks and days, without the ones that are zero.
+ */
 export function formatAge(birth: string, on: string): string {
   const days = daysBetween(birth, on);
   if (days < 0) return t('Due in {time}', { time: count('days', -days) });
@@ -108,6 +111,9 @@ export function formatAge(birth: string, on: string): string {
     const weeks = count('weeks', Math.floor(days / 7));
     return extra ? old(weeks, count('days', extra)) : old(weeks);
   }
-  if (months < 24) return rest ? old(count('months', months), count('days', rest)) : old(count('months', months));
-  return old(count('years', Math.floor(months / 12)));
+  if (months < 12) return rest ? old(count('months', months), count('days', rest)) : old(count('months', months));
+  const parts = [
+    ['years', Math.floor(months / 12)], ['months', months % 12], ['weeks', Math.floor(rest / 7)], ['days', rest % 7],
+  ] as const;
+  return old(...parts.filter(([, n]) => n > 0).map(([unit, n]) => count(unit, n)));
 }

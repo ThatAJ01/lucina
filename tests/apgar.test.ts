@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { apgarBand, emptyDraft, isApgarScore, mainScore, toDrafts, toScores, liveScores, withoutSigns, withSign, withTotal } from '@/domain/apgar';
+import { apgarBand, emptyDraft, isApgarScore, isWorrying, mainScore, toDrafts, toScores, liveScores, withoutSigns, withSign, withTotal } from '@/domain/apgar';
 import { isReadable } from '@/domain/entry-check';
+import { insights } from '@/domain/insights';
 import { checkupReport } from '@/domain/report';
 import { completeDays, dailyStats } from '@/domain/stats';
 
@@ -58,11 +59,31 @@ describe('Apgar score', () => {
     expect(isApgarScore({ minute: 5, total: 9.5 })).toBe(false);
   });
 
+  it('warns about a worrying check until a later one is fine, and never says that all is well', () => {
+    const fine = { appearance: 2, pulse: 2, grimace: 2, activity: 2, respiration: 2 } as const;
+    expect(isWorrying(fine)).toBe(false);
+    expect(isWorrying({ ...fine, appearance: 1 })).toBe(false);
+    expect(isWorrying({})).toBe(false);
+    for (const bad of [{ appearance: 0 }, { respiration: 1 }, { pulse: 1 }, { ...fine, activity: 0 }, { appearance: 1, pulse: 2, grimace: 1, activity: 1, respiration: 1 }] as const) {
+      expect(isWorrying(bad), JSON.stringify(bad)).toBe(true);
+    }
+    const child = makeChild();
+    const at = (time: string, check: object) => makeEntry('apgar', time, { check } as never);
+    const now = new Date('2026-06-10T12:00');
+    const ids = (...entries: ReturnType<typeof at>[]) => insights(child, entries, now).map((i) => i.id);
+    expect(ids(at('2026-06-10T10:00', { ...fine, respiration: 1 }))).toEqual(['apgar-check']);
+    expect(ids(at('2026-06-10T10:00', { ...fine, respiration: 1 }), at('2026-06-10T11:00', fine))).toEqual([]);
+    expect(ids(at('2026-06-08T10:00', { ...fine, respiration: 0 }))).toEqual([]);
+    expect(isReadable(at('2026-06-10T10:00', fine))).toBe(true);
+    expect(isReadable(at('2026-06-10T10:00', { pulse: 2 }))).toBe(false);
+    expect(checkupReport(child, [at('2026-06-10T10:00', fine)], 'metric', now, 7)).toContain('10 of 10');
+  });
+
   it('goes into the report but does not make the day of birth a tracked day', () => {
     const entry = makeEntry('apgar', '2026-03-01T00:00', { scores: [{ minute: 1, total: 8 }, { minute: 5, total: 9 }] });
     const now = new Date('2026-03-03T12:00');
     expect(completeDays(dailyStats([entry], ['2026-03-01'], now), '2026-03-03')).toEqual([]);
-    const report = checkupReport(makeChild(), [], 'metric', now, 7, undefined, entry.data.scores);
+    const report = checkupReport(makeChild(), [], 'metric', now, 7, undefined, [{ minute: 1, total: 8 }, { minute: 5, total: 9 }]);
     expect(report).toContain('Apgar score: 8 (1 min), 9 (5 min)');
   });
 });

@@ -4,10 +4,9 @@ import { newEnvelope } from '@/data/new-record';
 import { deleteRecord, saveRecord } from '@/data/store';
 import {
   APGAR_MINUTES, APGAR_SIGNS, apgarBand, countSigns, emptyDraft, liveScores, toDrafts, toScores, withoutSigns, withSign, withTotal,
-  type ApgarPoints,
 } from '@/domain/apgar';
 import { fromDateKey } from '@/domain/dates';
-import type { Child, EntryOf } from '@/domain/types';
+import type { BirthApgar, Child } from '@/domain/types';
 import { t } from '@/i18n';
 import { Button, LinkButton } from '@/ui/Button';
 import { Section } from '@/ui/Card';
@@ -16,15 +15,16 @@ import { FormError, Notice } from '@/ui/Notice';
 import { Text } from '@/ui/Text';
 
 import { ApgarDials } from './ApgarDials';
+import { ApgarSignPicker } from './ApgarSignPicker';
 import { BANDS, SIGNS } from './labels';
 
 const TOTALS = Array.from({ length: 11 }, (_, total) => total);
 
-/** The totals are enough; the five signs are there for those whose record has them. */
-export function ApgarForm({ child, entry }: { child: Child; entry: EntryOf<'apgar'> | null }) {
+/** Tap the five signs and the total adds itself up. Records that hold only the total are fine too. */
+export function ApgarForm({ child, entry }: { child: Child; entry: BirthApgar | null }) {
   const [drafts, setDrafts] = useState(() => toDrafts(entry?.data.scores ?? []));
   const [minute, setMinute] = useState<number>(1);
-  const [showSigns, setShowSigns] = useState(() => entry?.data.scores.some((score) => score.signs) ?? false);
+  const [showSigns, setShowSigns] = useState(() => entry?.data.scores.some((score) => score.signs) ?? true);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const draft = drafts[minute] ?? emptyDraft;
@@ -78,29 +78,26 @@ export function ApgarForm({ child, entry }: { child: Child; entry: EntryOf<'apga
         })}
       />
       <ChoiceChips
-        label={t('Total at {n} min', { n: minute })}
-        value={draft.total}
-        onChange={(total) => change(withTotal(draft, total))}
-        choices={[{ value: null as number | null, label: t('Not scored') }, ...TOTALS.map((value) => ({ value, label: String(value) }))]}
-      />
-      <LinkButton
-        title={showSigns ? t('Only the total') : t('Enter the five signs')}
-        onPress={() => {
+        label={t('What your record says')}
+        value={showSigns ? 'signs' : 'total'}
+        onChange={(next) => {
           // Signs that nobody sees any more must not block saving.
-          if (showSigns && isPartial) change(withoutSigns(draft));
-          setShowSigns(!showSigns);
+          if (next === 'total' && isPartial) change(withoutSigns(draft));
+          setShowSigns(next === 'signs');
         }}
+        choices={[{ value: 'signs', label: t('The five signs') }, { value: 'total', label: t('Only the total') }]}
       />
-      {showSigns &&
-        APGAR_SIGNS.map((sign) => (
-          <ChoiceChips
-            key={`${minute}-${sign}`}
-            label={t(SIGNS[sign].label)}
-            value={draft.signs[sign]}
-            onChange={(points) => change(withSign(draft, sign, points))}
-            choices={SIGNS[sign].points.map((text, points) => ({ value: points as ApgarPoints, label: `${points}: ${t(text)}` }))}
-          />
-        ))}
+      {!showSigns && (
+        <ChoiceChips
+          label={t('Total at {n} min', { n: minute })}
+          value={draft.total}
+          onChange={(total) => change(withTotal(draft, total))}
+          choices={[{ value: null as number | null, label: t('Not scored') }, ...TOTALS.map((value) => ({ value, label: String(value) }))]}
+        />
+      )}
+      {showSigns && (
+        <ApgarSignPicker texts={SIGNS} signs={draft.signs} onChange={(sign, points) => change(withSign(draft, sign, points))} />
+      )}
       {draft.total !== null && (
         <Text accessibilityLiveRegion="polite">
           {isPartial
@@ -108,6 +105,7 @@ export function ApgarForm({ child, entry }: { child: Child; entry: EntryOf<'apga
             : `${t('Total at {n} min', { n: minute })}: ${draft.total}. ${t(BANDS[apgarBand(draft.total)].meaning)}`}
         </Text>
       )}
+      {showSigns && draft.total !== null && <LinkButton title={t('Clear this minute')} onPress={() => change(emptyDraft)} />}
       <FormError message={error} />
       {saved && <Notice level="info" title={t('Saved')} />}
       <Button title={t('Save')} onPress={save} />

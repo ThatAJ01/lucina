@@ -26,6 +26,8 @@ interface Props {
   references?: readonly ReferenceLine[];
   xTicks: readonly { x: number; label: string }[];
   xDomain: readonly [number, number];
+  /** Always shown in full, for values with a fixed scale. */
+  yDomain?: readonly [number, number];
   format: (value: number) => string;
   tone: Tone;
 }
@@ -36,7 +38,7 @@ const BOTTOM = HEIGHT - 24;
 const LEFT = 38;
 
 /** Measurements over time. Touch near a point to read it. */
-export function LineChart({ title, summary, points, references = [], xTicks, xDomain, format, tone }: Props) {
+export function LineChart({ title, summary, points, references = [], xTicks, xDomain, yDomain, format, tone }: Props) {
   const theme = useTheme();
   const { ink } = useTones()[tone];
   const [selected, setSelected] = useState<number | null>(null);
@@ -51,7 +53,7 @@ export function LineChart({ title, summary, points, references = [], xTicks, xDo
       readout={chosen ? read(chosen) : summary}
       table={points.map((p) => ({ label: p.label, value: format(p.y) })).reverse()}>
       {(width) => {
-        const values = [...points, ...references.flatMap((r) => r.points)].map((p) => p.y);
+        const values = [...points, ...references.flatMap((r) => r.points)].map((p) => p.y).concat(yDomain ?? []);
         const ticks = niceTicks(Math.min(...values), Math.max(...values));
         const x = linear(xDomain, [LEFT + 8, width - right]);
         const y = linear([ticks[0], ticks[ticks.length - 1]], [BOTTOM, TOP]);

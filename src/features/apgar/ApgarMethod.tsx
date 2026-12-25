@@ -83,9 +83,9 @@ export function ApgarMethod() {
         {LIMITS.map((limit) => <Text key={limit}>{t(limit)}</Text>)}
         <Text>{t('Your pediatrician can explain what your baby’s own score meant.')}</Text>
       </Section>
-      <Section title={t('Not for use at home')}>
+      <Section title={t('Your checks later on')}>
         <Text>
-          {t('The score belongs to the first minutes after birth. If your baby is blue, limp or struggles to breathe now, do not count points, call for help.')}
+          {t('Doctors use the score only in the first minutes after birth. Your later checks are notes for you and your doctor, with wording adapted for home. A high total does not prove that your baby is well. If your baby is blue, limp or struggles to breathe now, do not count points, call for help.')}
         </Text>
         <LinkButton title={t('Emergency numbers and doctors')} onPress={() => router.push('/emergency')} />
       </Section>

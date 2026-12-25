@@ -33,6 +33,7 @@ export function MoreToLog({ childId }: { childId: string }) {
           onPress={() => router.push({ pathname: '/log/[type]', params: { type } })}
         />
       ))}
+      <Item {...CATALOG.apgar} label={t('Apgar check')} onPress={() => router.push('/apgar-check')} />
       <Item label={t('Add your own')} glyph="plus" tone="own" onPress={() => router.push('/metrics')} />
     </>
   );
