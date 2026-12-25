@@ -8,10 +8,12 @@ An open source website, laid out for both computers and phones, that helps new p
 - **Log**: feeding (breast, bottle, solids), sleep, diapers, growth, temperature, medicine, pumping and notes. Feeds, sleep and diapers take one tap on the first screen, with undo. Feeds and sleep can run as timers, or you enter the times by hand, also for something that happened earlier.
 - **Growth**: the numbers paediatricians ask for, growth curves against the WHO standards, and a text report to share with the doctor.
 - **Apgar score**: the numbers from the birth record on the first screen, with the whole method explained and its sources. Later checks of the same five signs can be kept as a log over months; they are notes, not a medical score.
+- **Milestones**: what children may learn from birth to six years, as ranges instead of dates. Note when your child got there. On each monthly birthday, Lucina shows what may begin at that age; the calendar file or your phone's calendar can remind you.
 - **Your own stats**: a number, yes/no or text, with a chart for numbers.
 - **Appointments**: checkups, vaccinations and specialists, with reminders.
 - **Calendar**: appointments and care plan appear in Google Calendar or Apple Calendar.
 - **Profiles**: every child has an animal or a photo that sits in the nest.
+- **Kind words**: a short encouragement for the parents now and then, with its source. Can be switched off in the settings.
 - **Languages**: Czech, Slovak and English.
 - **Night look**: the app turns dark in the evening, so feeds at 3 a.m. stay dim.
 - **Sharing**: Mom, Dad, grandparents, the doctor or anybody else follow along on their own phone. You choose who can log and which parts the others see.

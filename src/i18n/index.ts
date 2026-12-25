@@ -55,6 +55,9 @@ export function tKnown(text: string): string {
   return messages && Object.hasOwn(messages, text) ? messages[text] : text;
 }
 
+/** Whether a stored text is this message, in whatever language it was saved. */
+export const isTextOf = (text: string, key: MessageKey) => text === key || text === cs[key] || text === sk[key];
+
 /** Czech and Slovak have a form for 1, one for 2 to 4 and one for the rest. */
 function pluralForm(n: number): 0 | 1 | 2 {
   if (n === 1) return 0;

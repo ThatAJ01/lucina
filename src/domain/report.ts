@@ -4,6 +4,7 @@ import { type Sees, seesAll } from './access';
 import { type ApgarScore, sumSigns } from './apgar';
 import { formatAge, formatDate, formatDuration, toDateKey } from './dates';
 import { formatPercentile, percentile, type GrowthMeasure, type GrowthPoint } from './growth';
+import { milestoneOf } from './milestones';
 import { checkupSummary, type CheckupSummary } from './stats';
 import { type Child, type Entry, isApgarCheck } from './types';
 import { formatQuantity, unitLabel, type UnitSystem } from './units';
@@ -12,6 +13,11 @@ export interface Figure {
   label: string;
   value: string;
   detail: string;
+}
+
+function nameOf({ name, key }: { name: string; key?: string }): string {
+  const known = milestoneOf(key);
+  return known ? t(known.title) : name;
 }
 
 const signed = (n: number, digits = 0) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${localNumber(Math.abs(n).toFixed(digits))}`;
@@ -135,6 +141,10 @@ export function checkupReport(
         [`${formatDate(e.startAt)}: ${t('{total} of 10', { total: sumSigns(e.data.check) })}`, e.note].filter(Boolean).join(', ')),
     ),
     ...section(t('Symptoms'), symptoms),
+    ...section(
+      t('Milestones'),
+      recent.flatMap((e) => (e.type === 'milestone' ? [`${formatDate(e.startAt)}: ${nameOf(e.data)}`] : [])),
+    ),
     ...section(t('Medicines'), medicines),
     ...section(t('Allergies'), child.allergies ? [child.allergies] : []),
     ...section(t('Conditions and medicines'), child.conditions ? [child.conditions] : []),

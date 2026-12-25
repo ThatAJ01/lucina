@@ -1,5 +1,6 @@
 import { formatDuration, MINUTE } from '@/domain/dates';
 import { sumSigns } from '@/domain/apgar';
+import { milestoneOf } from '@/domain/milestones';
 import type { BreastSide, Entry, EntryType, Metric, MilkKind, StoolColor } from '@/domain/types';
 import { formatQuantity, type UnitSystem } from '@/domain/units';
 import { type MessageKey, t, tKnown } from '@/i18n';
@@ -99,9 +100,12 @@ export function describeEntry(
     case 'vaccination':
       return { title: entry.data.name, detail: label };
     case 'activity':
-    case 'milestone':
     case 'care':
       return { title: entry.data.name, detail: join(time) };
+    case 'milestone': {
+      const known = milestoneOf(entry.data.key);
+      return { title: known ? t(known.title) : entry.data.name, detail: join(entry.data.about && t('around this day')) };
+    }
     case 'sleep':
       return { title: label, detail: join(time) };
     case 'apgar':

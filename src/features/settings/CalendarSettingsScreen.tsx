@@ -38,6 +38,8 @@ export function CalendarSettingsScreen() {
           <Divider />
           <SwitchRow title={t('Care plan')} detail={t('Repeats daily, with a reminder at each time')} value={settings.routines} onChange={(routines) => update({ routines })} />
           <Divider />
+          <SwitchRow title={t('Birthdays and milestones')} detail={t('On each monthly birthday, a reminder of what may begin at that age')} value={settings.milestones} onChange={(milestones) => update({ milestones })} />
+          <Divider />
           <SwitchRow title={t('Daily summary')} detail={t('Feeds, sleep and diapers of each finished day')} value={settings.dailySummary} onChange={(dailySummary) => update({ dailySummary })} />
         </View>
       </Section>

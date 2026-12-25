@@ -144,7 +144,7 @@ function LogHill({ type, crest, entries, running, canEdit, children }: HillProps
             <>
               {children}
               <HillButton
-                type={type} glyph="clock" text={t('Enter time')} label={t('Enter the time by hand: {name}', { name: label })}
+                type={type} glyph="clock" text={t('Add log')} label={t('Add log: {name}', { name: label })}
                 onPress={() => router.push({ pathname: '/log/[type]', params: { type, manual: '1' } })}
               />
             </>

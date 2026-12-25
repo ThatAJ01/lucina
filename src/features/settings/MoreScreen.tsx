@@ -12,7 +12,7 @@ import { Section } from '@/ui/Card';
 import { ChoiceChips } from '@/ui/Chips';
 import { GlyphBadge, type GlyphName } from '@/ui/Glyph';
 import { Notice } from '@/ui/Notice';
-import { Row } from '@/ui/Rows';
+import { Row, SwitchRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import type { Tone } from '@/ui/theme';
@@ -50,6 +50,7 @@ export function MoreScreen() {
   const language = useStore((s) => s.meta.language);
   const lastBackupAt = useStore((s) => s.meta.lastBackupAt);
   const appearance = useStore((s) => s.meta.appearance);
+  const kindWords = useStore((s) => s.meta.kindWords);
   const calendarOn = useStore((s) => s.meta.calendar.calendarId !== null);
   const memberCount = useStore((s) => s.meta.members.filter((m) => m.childId === child?.id).length);
   const sync = useSyncStatus();
@@ -82,6 +83,7 @@ export function MoreScreen() {
       )}
       <Tiles>
         <LinkRow glyph="cross" tone="body" title={t('Emergency')} detail={t('Numbers, doctors and what they will ask')} href="/emergency" />
+        {sees('moments') && <LinkRow glyph="star" tone="own" title={t('Milestones')} detail={t('What may come when, and what is done')} href="/milestones" />}
         {sees('documents') && <LinkRow glyph="file" tone="diaper" title={t('Documents')} detail={documents ? count('documents', documents) : t('Import reports and records')} href="/documents" />}
         <LinkRow glyph="people" tone="feed" title={t('Share with family')} detail={memberCount > 1 ? count('people', memberCount) : t('Only you so far')} href="/sharing" />
         <LinkRow glyph="calendar" tone="body" title={t('Google or Apple Calendar')} detail={calendarOn ? t('On') : t('Off')} href="/calendar-settings" />
@@ -121,6 +123,14 @@ export function MoreScreen() {
               choices={[{ value: 'metric', label: 'kg, cm, ml, °C' }, { value: 'imperial', label: 'lb, in, fl oz, °F' }]}
             />
           </Section>
+        </Panel>
+        <Panel>
+          <SwitchRow
+            title={t('Kind words for parents')}
+            detail={t('A short encouragement now and then when you open Lucina')}
+            value={kindWords}
+            onChange={(value) => setMeta('kindWords', value)}
+          />
         </Panel>
       </Tiles>
     </Screen>

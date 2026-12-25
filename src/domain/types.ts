@@ -57,7 +57,8 @@ export interface EntryDataMap {
   symptom: { symptoms: string[] };
   pumping: { amountMl: number };
   activity: { name: string };
-  milestone: { name: string };
+  /** `key` is one of src/domain/milestones.ts, or missing for the family's own. `about`: only the month is known. */
+  milestone: { name: string; key?: string; about?: boolean };
   care: { name: string };
   custom: { metricId: string; value: number | boolean | string };
   /** "scores" is the birth record, one entry per child. "check" is one look at the five signs later on. */

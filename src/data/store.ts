@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import type { Appearance } from '@/domain/appearance';
 import type { Country } from '@/domain/emergency';
+import type { LastKindWord } from '@/domain/kind-words';
 import type { CollectionName, Collections, Entry, Member } from '@/domain/types';
 import type { UnitSystem } from '@/domain/units';
 
@@ -27,6 +28,7 @@ export interface CalendarSettings {
   appointments: boolean;
   routines: boolean;
   dailySummary: boolean;
+  milestones: boolean;
 }
 
 /** Values kept next to the records. Each key is stored separately. */
@@ -54,6 +56,11 @@ export interface Meta {
   lastBackupAt: string | null;
   /** The hint to pin the website to the home screen was put away. */
   pinHintHidden: boolean;
+  /** Per child, the last monthly birthday whose notice was put away. */
+  birthdaysSeen: Record<string, number>;
+  /** Short encouragement when Lucina is opened. */
+  kindWords: boolean;
+  lastKindWord: LastKindWord | null;
 }
 
 const defaultMeta: Meta = {
@@ -62,7 +69,7 @@ const defaultMeta: Meta = {
   appearance: 'auto',
   language: 'auto',
   country: null,
-  calendar: { calendarId: null, appointments: true, routines: true, dailySummary: false },
+  calendar: { calendarId: null, appointments: true, routines: true, dailySummary: false, milestones: true },
   calendarLinks: {},
   accountId: null,
   sharedChildIds: [],
@@ -72,6 +79,9 @@ const defaultMeta: Meta = {
   filesToDelete: [],
   lastBackupAt: null,
   pinHintHidden: false,
+  birthdaysSeen: {},
+  kindWords: true,
+  lastKindWord: null,
 };
 
 interface StoreState {
@@ -108,6 +118,8 @@ function persist(write: () => Promise<void>) {
 export async function loadStore() {
   const { rows, meta: saved, damaged } = await database.load();
   const meta: Meta = { ...defaultMeta, ...saved };
+  // Switches that were added later start with their default.
+  meta.calendar = { ...defaultMeta.calendar, ...meta.calendar };
   applyLanguage(meta.language);
   const tables = emptyTables();
   const dirty: StoreState['dirty'] = {};
@@ -260,8 +272,8 @@ export function startOver(
  * and so do the calendar links: they are needed to remove our events later.
  */
 export async function wipeStore() {
-  const { unitSystem, appearance, language, country, calendar, calendarLinks } = getState().meta;
-  const kept = { unitSystem, appearance, language, country, calendar, calendarLinks };
+  const { unitSystem, appearance, language, country, calendar, calendarLinks, kindWords } = getState().meta;
+  const kept = { unitSystem, appearance, language, country, calendar, calendarLinks, kindWords };
   setState({ tables: emptyTables(), dirty: {}, meta: { ...defaultMeta, ...kept } });
   await persist(async () => {
     await database.clear();

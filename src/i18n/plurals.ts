@@ -22,6 +22,11 @@ export const PLURALS = {
     cs: ['{n} rok', '{n} roky', '{n} let'],
     sk: ['{n} rok', '{n} roky', '{n} rokov'],
   },
+  halfYears: {
+    en: ['{n}½ years', '{n}½ years'],
+    cs: ['{n}½ roku', '{n}½ roku', '{n}½ roku'],
+    sk: ['{n}½ roka', '{n}½ roka', '{n}½ roka'],
+  },
   daysAgo: {
     en: ['{n} day ago', '{n} days ago'],
     cs: ['před {n} dnem', 'před {n} dny', 'před {n} dny'],

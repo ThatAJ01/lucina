@@ -5,6 +5,7 @@ import { useAuth } from '@/data/auth';
 import { useMetrics, useUnits } from '@/data/hooks';
 import { useStore } from '@/data/store';
 import { formatTime } from '@/domain/dates';
+import { milestoneOf } from '@/domain/milestones';
 import type { Entry, Metric } from '@/domain/types';
 import type { UnitSystem } from '@/domain/units';
 import { personText } from '@/features/sharing/labels';
@@ -53,7 +54,9 @@ function EntryRow({ entry, units, metrics, isFirst, isLast }: RowProps) {
     router.push(
       entry.type === 'apgar'
         ? { pathname: '/apgar-check', params: { id: entry.id } }
-        : { pathname: '/log/[type]', params: { type: entry.type, id: entry.id } },
+        : entry.type === 'milestone' && milestoneOf(entry.data.key)
+          ? { pathname: '/milestone', params: { key: entry.data.key } }
+          : { pathname: '/log/[type]', params: { type: entry.type, id: entry.id } },
     ),
   );
   const myId = useAuth((s) => s.userId);

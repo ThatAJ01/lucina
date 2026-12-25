@@ -27,12 +27,14 @@ interface Props {
   now: Date;
   /** False for people the sleep is not shared with. */
   showSleep: boolean;
+  /** Lies over the arc for a moment, above the nest and away from everything that can be tapped. */
+  note?: ReactNode;
   /** Name, age and warnings, above the arc. */
   children: ReactNode;
 }
 
 /** The sky over today: sleep and feeds along the path of the sun and moon. */
-export function DaySky({ avatar, entries, now, showSleep, children }: Props) {
+export function DaySky({ avatar, entries, now, showSleep, note, children }: Props) {
   const insets = useSafeAreaInsets();
   const wide = useWide();
   const state = sleepState(entries, now);
@@ -58,6 +60,7 @@ export function DaySky({ avatar, entries, now, showSleep, children }: Props) {
       <View style={styles.nest}>
         <Nest avatar={avatar} asleep={state?.asleep ?? false} />
       </View>
+      {note && <View style={styles.note}>{note}</View>}
     </View>
   );
   if (wide) {
@@ -159,5 +162,6 @@ const styles = StyleSheet.create({
   },
   wideText: { flex: 1, minWidth: 0, gap: space.xl },
   status: { position: 'absolute', top: 76, width: 230, alignItems: 'center' },
+  note: { position: 'absolute', top: 8, left: space.l, right: space.l, alignItems: 'center', pointerEvents: 'box-none' },
   nest: { position: 'absolute', bottom: -12 },
 });

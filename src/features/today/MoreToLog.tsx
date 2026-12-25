@@ -30,7 +30,7 @@ export function MoreToLog({ childId }: { childId: string }) {
           key={type}
           {...CATALOG[type]}
           label={t(CATALOG[type].label)}
-          onPress={() => router.push({ pathname: '/log/[type]', params: { type } })}
+          onPress={() => (type === 'milestone' ? router.push('/milestones') : router.push({ pathname: '/log/[type]', params: { type } }))}
         />
       ))}
       <Item {...CATALOG.apgar} label={t('Apgar check')} onPress={() => router.push('/apgar-check')} />

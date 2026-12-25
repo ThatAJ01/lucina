@@ -1,5 +1,6 @@
 import { addDays, atTime, formatDuration, fromDateKey, lastDays, MINUTE, toDateKey } from '@/domain/dates';
 import { completeDays, dailyStats, type DayStats } from '@/domain/stats';
+import { achieved, ageText, beginning, LAST_BIRTHDAY, monthDay } from '@/domain/milestones';
 import type { Appointment, Child, Entry, Routine } from '@/domain/types';
 import { formatQuantity, type UnitSystem } from '@/domain/units';
 import { count, t } from '@/i18n';
@@ -25,11 +26,13 @@ export interface PlanInput {
   appointments: readonly Appointment[];
   routines: readonly Routine[];
   entries: readonly Entry[];
-  include: { appointments: boolean; routines: boolean; dailySummary: boolean };
+  include: { appointments: boolean; routines: boolean; dailySummary: boolean; milestones?: boolean };
   unitSystem: UnitSystem;
   now: Date;
   /** Children we see only parts of: a daily summary would be wrong for them. */
   partlySeen?: readonly string[];
+  /** Children whose milestones are not shared with us. */
+  withoutMoments?: readonly string[];
 }
 
 const ROUTINE_MINUTES = 15;
@@ -95,6 +98,36 @@ function summaryEvents(input: PlanInput, child: Child): PlannedEvent[] {
   }));
 }
 
+/** A reminder on each coming monthly birthday on which something new may begin. */
+function birthdayEvents(input: PlanInput, child: Child): PlannedEvent[] {
+  const today = toDateKey(input.now);
+  const done = achieved(input.entries.filter((entry) => entry.childId === child.id));
+  const events: PlannedEvent[] = [];
+  for (let months = 1; months <= LAST_BIRTHDAY; months++) {
+    const day = monthDay(child.birthDate, months);
+    if (day < today) continue;
+    const milestones = beginning(child, months, done);
+    if (milestones.length === 0) continue;
+    const start = atTime(day, '09:00');
+    events.push({
+      key: `birthday:${child.id}:${months}`,
+      title: t('{name} is {age} old today', { name: child.name, age: ageText(months) }),
+      notes: lines(
+        t('From about this age, a child may start to do this:'),
+        ...milestones.map((milestone) => `- ${t(milestone.title)}`),
+        t('Every child has their own pace. Earlier or later does not mean better or worse.'),
+      ),
+      location: '',
+      start,
+      end: new Date(start.getTime() + 15 * MINUTE),
+      allDay: false,
+      daily: null,
+      alarmMinutes: 0,
+    });
+  }
+  return events;
+}
+
 /** Everything that belongs in the calendar right now. */
 export function planEvents(input: PlanInput): PlannedEvent[] {
   return input.children.flatMap((child) => [
@@ -105,6 +138,7 @@ export function planEvents(input: PlanInput): PlannedEvent[] {
       ? input.routines.filter((r) => r.childId === child.id).flatMap((r) => routineEvents(r, child))
       : []),
     ...(input.include.dailySummary && !input.partlySeen?.includes(child.id) ? summaryEvents(input, child) : []),
+    ...(input.include.milestones && !input.withoutMoments?.includes(child.id) ? birthdayEvents(input, child) : []),
   ]);
 }
 

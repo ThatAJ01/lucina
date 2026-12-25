@@ -32,6 +32,9 @@ function currentPlan(include: Omit<CalendarSettings, 'calendarId'>): PlannedEven
     unitSystem: meta.unitSystem,
     now: new Date(),
     partlySeen: meta.members.filter((m) => m.userId === meta.accountId && m.sees).map((m) => m.childId),
+    withoutMoments: meta.members
+      .filter((m) => m.userId === meta.accountId && m.sees && !m.sees.includes('moments'))
+      .map((m) => m.childId),
   });
 }
 
@@ -110,6 +113,6 @@ export function appointmentInGoogle(appointmentId: string): string | null {
 }
 
 const eventsOf = (appointmentId: string) =>
-  currentPlan({ appointments: true, routines: false, dailySummary: false }).filter(
+  currentPlan({ appointments: true, routines: false, dailySummary: false, milestones: false }).filter(
     (event) => event.key === `appointment:${appointmentId}`,
   );
